@@ -1,6 +1,6 @@
 {
-  "name": "Figür Muhasebe Pro",
-  "short_name": "Figür Muhasebe",
+  "name": "3D Baskı Muhasebe",
+  "short_name": "3D Muhasebe",
   "description": "3D baskı üretimi, filament stoku, sipariş ve kasa takibi.",
   "start_url": "./",
   "scope": "./",
