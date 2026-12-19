@@ -1,7 +1,7 @@
 {
-  "name": "3D Baskı Muhasebe",
-  "short_name": "3D Muhasebe",
-  "description": "3D baskı üretimi, filament stoku, sipariş ve kasa takibi.",
+  "name": "Bonira 3D Muhasebe",
+  "short_name": "Bonira",
+  "description": "Bonira 3D baskı üretimi, filament stoku, sipariş ve kasa takibi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
