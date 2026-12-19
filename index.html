@@ -723,5 +723,12 @@ $('fK').onclick=function(){var g=int($('fG').value),p=num($('fP').value);if(!g||
 sekme('panel');render();baslat();
 })();
 </script>
+<footer style="text-align:center;padding:18px 12px 26px;font-size:13px;color:var(--mut)">
+<a href="gizlilik.html" style="color:var(--ac)">Gizlilik Politikası</a> &nbsp;·&nbsp;
+<a href="kullanim-kosullari.html" style="color:var(--ac)">Kullanım Koşulları</a>
+</footer>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
 </body>
 </html>
