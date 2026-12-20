@@ -95,13 +95,30 @@ button{border-radius:8px}
 .side nav button{display:flex;align-items:center;gap:11px}
 .side nav button *{pointer-events:none}
 .brand small{display:block;font-size:12px;font-weight:500;color:var(--mut);margin-top:2px}
+
+.acct{margin-left:auto;background:var(--acbg);color:var(--ac);border:0;padding:7px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nolog{align-items:center;justify-content:space-between;gap:10px;padding:9px 14px;background:rgba(245,158,11,.14);color:var(--tx);font-size:13px;border-bottom:1px solid rgba(245,158,11,.35)}
+.nolog button{background:var(--ac);color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:600;cursor:pointer;white-space:nowrap;font-size:12.5px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;align-items:center;justify-content:center;padding:16px;display:flex}
+.mbox{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:22px;width:100%;max-width:380px;box-sizing:border-box;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.mbox h2{margin:0 0 6px;font-size:18px}
+.mbox p{margin:0 0 14px;font-size:14px;color:var(--mut)}
+.mbox input{width:100%;box-sizing:border-box;margin-bottom:8px;padding:10px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:15px}
+.mbox .row2{display:flex;gap:8px}
+.mbox .row2 button{flex:1;padding:10px;border-radius:8px;font-weight:600;cursor:pointer}
+.gbtn{width:100%;padding:11px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);border-radius:8px;font-weight:600;cursor:pointer;box-sizing:border-box}
+.sep{text-align:center;font-size:12px;color:var(--mut);margin:12px 0}
+.linkbtn{background:none;border:0;color:var(--ac);cursor:pointer;padding:6px 0;font-size:13px}
+.msg{font-size:13px;min-height:18px;margin-top:8px;color:#dc2626}
 </style>
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menubtn" id="menuBtn" aria-label="Menüyü aç veya kapat"><i></i><i></i><i></i></button>
   <div class="ttl" id="ttl">Panel</div>
+  <button type="button" class="acct" id="acctBtn">Giriş yap</button>
 </header>
+<div class="nolog" id="nologBanner" style="display:none"><span>Giriş yapmadığınız için verileriniz yedeklenmez. Veriler yalnızca bu cihazda tutulur.</span><button type="button" id="nologBtn">Giriş yap</button></div>
 <aside class="side" id="side">
   <div class="brand">Bonira<small>3D Baskı Muhasebe</small></div>
   <nav id="nav"></nav>
@@ -266,6 +283,11 @@ button{border-radius:8px}
     </div>
     <div class="note">G-code ile üretilen modellerde maliyet, G-code'da yazan tutardır; buradaki değer eklenmez. G-code olmayan üretimlerde ve modeli yazılmayan siparişlerde bu değer kullanılır. Her sipariş, kaydedildiği andaki fiyat ve maliyetle hesaplanır.</div>
     <div class="note" id="depo"></div></div>
+  <div class="card"><h2>Hesap</h2>
+    <p class="note" id="acctInfo" style="margin:0 0 10px"></p>
+    <button type="button" id="acctIn" style="width:100%;padding:11px;border-radius:8px;border:0;background:var(--ac);color:#fff;font-weight:600;cursor:pointer">Giriş yap veya hesap oluştur</button>
+    <button type="button" id="acctOut" style="display:none;width:100%;margin-top:8px;padding:11px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-weight:600;cursor:pointer">Çıkış yap</button>
+  </div>
   <div class="card"><h2>Yedek</h2>
     <p class="note" style="margin:0 0 10px">Kayıtlarınızı JSON dosyası olarak indirebilir veya daha önce aldığınız bir yedeği geri yükleyebilirsiniz. Geri yükleme, mevcut kayıtların yerine geçer.</p>
     <button type="button" class="btn" id="yedekAl" style="width:100%">Yedek indir</button>
@@ -323,7 +345,7 @@ function norm(r){
 
 /* ---------- depolama ---------- */
 function lsLoad(){try{var j=JSON.parse(localStorage.getItem('figur-v2')||'{}');setAll(j.k||[]);A=Object.assign(A,j.a||{})}catch(e){}}
-function lsSave(){try{localStorage.setItem('figur-v2',JSON.stringify({k:ALL,a:A}))}catch(e){}}
+function lsSave(){try{localStorage.setItem('figur-v2',JSON.stringify({k:ALL,a:A}));if(window.bulutYaz)window.bulutYaz({k:ALL,a:A})}catch(e){}}
 async function baslat(){
   var db=null;
   try{if(window.claude&&claude.use)db=await Promise.race([claude.use('db'),new Promise(function(r){setTimeout(function(){r(null)},8000)})])}catch(e){db=null}
@@ -844,6 +866,148 @@ sekme('panel');render();baslat();
     };
     r.readAsText(f);
   });
+})();
+</script>
+<div id="authModal" class="modal" style="display:none"><div class="mbox">
+  <h2>Hesabınıza giriş yapın</h2>
+  <p>Verileriniz hesabınıza yedeklenir ve başka cihazlarda da görünür.</p>
+  <button type="button" class="gbtn" id="btnGoogle">Google ile giriş yap</button>
+  <div class="sep">veya</div>
+  <input id="authEmail" type="email" placeholder="E-posta" autocomplete="email">
+  <input id="authPass" type="password" placeholder="Şifre" autocomplete="current-password">
+  <div class="row2">
+    <button type="button" class="gbtn" id="btnLogin" style="background:var(--ac);color:#fff;border:0">Giriş yap</button>
+    <button type="button" class="gbtn" id="btnSignup">Hesap oluştur</button>
+  </div>
+  <div style="text-align:right"><button type="button" class="linkbtn" id="btnForgot">Şifremi unuttum</button></div>
+  <div class="msg" id="authErr"></div>
+  <div style="text-align:center;margin-top:10px"><button type="button" class="linkbtn" id="btnSkip">Giriş yapmadan devam et</button></div>
+</div></div>
+<script>
+(function(){
+  var KEY='figur-v2', ASKED='bonira-auth-asked';
+  var $=function(i){return document.getElementById(i)};
+  var cfg={apiKey:"AIzaSyBpoid73L6kddiic30R6dAIPKynIGzVtoA",authDomain:"bonira-8430a.firebaseapp.com",projectId:"bonira-8430a",storageBucket:"bonira-8430a.firebasestorage.app",messagingSenderId:"413269402578",appId:"1:413269402578:web:091072285bb725826c9e0b"};
+  var fb=null,user=null,ready=false,timer=null;
+
+  function msg(t,ok){var e=$('authErr');e.textContent=t||'';e.style.color=ok?'var(--ac)':'#dc2626'}
+  function hata(e){
+    var c=(e&&e.code)||'';
+    var m={
+      'auth/invalid-credential':'E-posta veya şifre hatalı.',
+      'auth/wrong-password':'E-posta veya şifre hatalı.',
+      'auth/user-not-found':'Bu e-posta ile hesap bulunamadı.',
+      'auth/email-already-in-use':'Bu e-posta ile zaten hesap var.',
+      'auth/weak-password':'Şifre en az 6 karakter olmalı.',
+      'auth/invalid-email':'E-posta adresi geçersiz.',
+      'auth/missing-password':'Şifre yazın.',
+      'auth/too-many-requests':'Çok fazla deneme yapıldı. Biraz bekleyin.',
+      'auth/unauthorized-domain':'Bu adres Firebase\'de yetkili değil. Authorized domains listesine ekleyin.',
+      'auth/network-request-failed':'İnternet bağlantısı yok.'
+    };
+    return m[c]||('Bir hata oluştu'+(c?' ('+c+')':'')+'.');
+  }
+  function asked(){return localStorage.getItem(ASKED)==='1'}
+  function ui(){
+    var on=!!user;
+    $('acctBtn').textContent=on?(user.email||'Hesap'):'Giriş yap';
+    $('nologBanner').style.display=(on||!asked())?'none':'flex';
+    $('acctInfo').textContent=on?('Giriş yapıldı: '+(user.email||'')+'. Veriler bu hesapla eşitleniyor.'):'Giriş yapılmadı. Veriler yalnızca bu cihazda tutulur ve yedeklenmez.';
+    $('acctIn').style.display=on?'none':'block';
+    $('acctOut').style.display=on?'block':'none';
+  }
+  function showModal(v){$('authModal').style.display=v?'flex':'none'; if(v) msg('')}
+
+  async function onLogin(){
+    ready=false;
+    try{
+      var F=fb.F, ref=F.doc(fb.db,'users',user.uid);
+      var snap=await F.getDoc(ref);
+      var cloud=snap.exists()?JSON.parse(snap.data().json||'{}'):{};
+      var loc={}; try{loc=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+      var map={};
+      (loc.k||[]).forEach(function(r){if(r&&r.id)map[r.id]=r});
+      (cloud.k||[]).forEach(function(r){if(r&&r.id)map[r.id]=r});
+      var merged={k:Object.keys(map).map(function(x){return map[x]}),a:Object.assign({},loc.a||{},cloud.a||{})};
+      localStorage.setItem(KEY,JSON.stringify(merged));
+      lsLoad(); render();
+      await F.setDoc(ref,{json:JSON.stringify(merged),updatedAt:F.serverTimestamp()});
+      ready=true; localStorage.setItem(ASKED,'1');
+      showModal(false); ui();
+    }catch(e){
+      ready=false; alert('Eşitleme yapılamadı. '+hata(e));
+    }
+  }
+
+  // Kayitlar degisince bulutu guncelle (1,2 sn bekleyerek)
+  window.bulutYaz=function(o){
+    if(!user||!ready||!fb) return;
+    var snapshot=JSON.stringify(o);
+    clearTimeout(timer);
+    timer=setTimeout(function(){
+      fb.F.setDoc(fb.F.doc(fb.db,'users',user.uid),{json:snapshot,updatedAt:fb.F.serverTimestamp()}).catch(function(){});
+    },1200);
+  };
+
+  async function init(){
+    try{
+      var base='https://www.gstatic.com/firebasejs/13.5.1/';
+      var M1=await import(base+'firebase-app.js');
+      var M2=await import(base+'firebase-auth.js');
+      var M3=await import(base+'firebase-firestore.js');
+      var app=M1.initializeApp(cfg), auth=M2.getAuth(app), db=M3.getFirestore(app);
+      fb={auth:auth,db:db,A:M2,F:M3};
+      M2.onAuthStateChanged(auth,function(u){
+        user=u; ui();
+        if(u){ onLogin(); } else { ready=false; }
+      });
+      M2.getRedirectResult(auth).catch(function(e){msg(hata(e))});
+    }catch(e){
+      msg('Giriş servisine ulaşılamadı. İnternet bağlantınızı kontrol edin.');
+    }
+  }
+
+  $('acctBtn').addEventListener('click',function(){ if(!user) showModal(true) });
+  $('nologBtn').addEventListener('click',function(){ showModal(true) });
+  $('acctIn').addEventListener('click',function(){ showModal(true) });
+  $('acctOut').addEventListener('click',function(){
+    if(!fb) return;
+    if(!confirm('Çıkış yapılsın mı? Veriler bu cihazda kalır, ancak artık buluta yedeklenmez.')) return;
+    fb.A.signOut(fb.auth);
+  });
+  $('btnSkip').addEventListener('click',function(){ localStorage.setItem(ASKED,'1'); showModal(false); ui() });
+
+  $('btnGoogle').addEventListener('click',async function(){
+    if(!fb) return msg('Servis hazır değil. İnternet bağlantınızı kontrol edin.');
+    var p=new fb.A.GoogleAuthProvider();
+    try{ await fb.A.signInWithPopup(fb.auth,p) }
+    catch(e){
+      if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'||e.code==='auth/web-storage-unsupported'){
+        fb.A.signInWithRedirect(fb.auth,p);
+      } else if(e.code!=='auth/popup-closed-by-user'){ msg(hata(e)) }
+    }
+  });
+  $('btnLogin').addEventListener('click',async function(){
+    if(!fb) return msg('Servis hazır değil. İnternet bağlantınızı kontrol edin.');
+    try{ await fb.A.signInWithEmailAndPassword(fb.auth,$('authEmail').value.trim(),$('authPass').value) }
+    catch(e){ msg(hata(e)) }
+  });
+  $('btnSignup').addEventListener('click',async function(){
+    if(!fb) return msg('Servis hazır değil. İnternet bağlantınızı kontrol edin.');
+    try{ await fb.A.createUserWithEmailAndPassword(fb.auth,$('authEmail').value.trim(),$('authPass').value) }
+    catch(e){ msg(hata(e)) }
+  });
+  $('btnForgot').addEventListener('click',async function(){
+    if(!fb) return msg('Servis hazır değil. İnternet bağlantınızı kontrol edin.');
+    var em=$('authEmail').value.trim();
+    if(!em) return msg('Önce e-posta adresinizi yazın.');
+    try{ await fb.A.sendPasswordResetEmail(fb.auth,em); msg('Şifre sıfırlama bağlantısı gönderildi.',true) }
+    catch(e){ msg(hata(e)) }
+  });
+
+  ui();
+  if(!asked()) showModal(true);
+  init();
 })();
 </script>
 </body>
