@@ -137,17 +137,73 @@ section.on{animation:sbmFade .28s ease both}
 .legalfoot{position:static;margin-top:18px;padding-top:14px;border-top:1px solid var(--bd);text-align:center;font-size:12.5px;line-height:1.9;color:var(--mut)}
 .legalfoot a{color:var(--ac);text-decoration:none}
 .legalfoot a:hover{text-decoration:underline}
+
+/* ---- arayuz: sicak nötr zemin, turkuaz vurgu, 3D baskı katmanı çizgisi ---- */
+:root{--info:#3b82f6;--shadow:0 1px 2px rgba(15,23,42,.05),0 10px 24px -14px rgba(15,23,42,.18)}
+:root[data-theme="dark"]{--info:#60a5fa;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 30px -16px rgba(0,0,0,.7)}
+body{background:radial-gradient(circle at 1px 1px,rgba(45,212,191,.07) 1px,transparent 0) 0 0/22px 22px,var(--bg);font-feature-settings:"tnum" 0}
+main{padding:18px 16px 40px}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:14px;text-transform:none;letter-spacing:0;color:var(--tx);font-weight:700;display:flex;align-items:center;gap:9px;margin:0 0 12px}
+h2::before{content:"";width:4px;height:14px;border-radius:2px;background:var(--ac);flex:none}
+.card{border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);transition:box-shadow .2s ease,border-color .2s ease}
+.card:hover{border-color:color-mix(in srgb,var(--ac) 35%,var(--bd))}
+.grid{gap:12px}
+.big{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 14px 13px 16px;box-shadow:var(--shadow)}
+.big::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ac)}
+.grid > .big:nth-child(4n+2)::before{background:var(--wa)}
+.grid > .big:nth-child(4n+3)::before{background:var(--info)}
+.grid > .big:nth-child(4n+4)::before{background:var(--ok)}
+.big b{font-size:21px;font-weight:700;letter-spacing:-.01em;color:var(--tx)}
+.big span{font-size:12px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+label{font-weight:600;color:var(--mut);margin-bottom:5px}
+input,select{border-radius:10px;padding:10px 11px;transition:border-color .15s ease,box-shadow .15s ease}
+input:focus,select:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acbg)}
+button{border-radius:10px;padding:10px 16px;transition:transform .12s ease,filter .15s ease,box-shadow .15s ease;box-shadow:0 1px 2px rgba(15,23,42,.12)}
+button:hover{filter:brightness(1.05)}
+button:active{transform:scale(.98)}
+button.alt{box-shadow:none}
+button:disabled{opacity:.45;cursor:not-allowed;transform:none;filter:none}
+table{font-size:13.5px}
+th{text-transform:uppercase;letter-spacing:.04em;font-size:11px;padding:9px 8px;background:color-mix(in srgb,var(--bg) 70%,var(--card));border-bottom:1px solid var(--bd)}
+td{padding:9px 8px;border-bottom:1px solid color-mix(in srgb,var(--bd) 70%,transparent)}
+tbody tr{transition:background .12s ease}
+tbody tr:hover td{background:color-mix(in srgb,var(--acbg) 55%,transparent)}
+.tag{font-weight:600;letter-spacing:.01em;padding:2px 10px}
+.note{font-size:12.5px;line-height:1.5}
+.prev{border:1px dashed var(--bd);background:var(--card)}
+.pos{color:var(--ok);font-weight:600}.neg{color:var(--bad);font-weight:600}
+/* kenar cubugu ve ust bar */
+.topbar{background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 1px 0 var(--bd),0 6px 18px -14px rgba(15,23,42,.25);height:56px}
+.ttl{font-size:16px;font-weight:700;letter-spacing:-.005em}
+.tdate{margin-left:auto;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48%}
+.topbar .acct{margin-left:0}
+.side{background:var(--card);box-shadow:8px 0 30px -18px rgba(15,23,42,.25)}
+.bmark{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:var(--ac);margin-right:10px;vertical-align:-9px}
+.bmark svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
+.brand{display:flex;flex-direction:column;align-items:flex-start;gap:0;font-size:16px}
+.brand small{margin-top:0}
+.brand .bmark{margin-right:0;margin-bottom:6px}
+.side nav button{border-radius:9px;padding:10px 12px}
+.side nav button.on{background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.side nav button .ic{stroke-width:1.9}
+@media (min-width:960px){.tdate{max-width:none}}
+@media (max-width:520px){.tdate{display:none}}
+
+.greet{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:2px 2px 16px;color:var(--tx)}
+.greet::after{content:"";display:block;width:36px;height:3px;border-radius:2px;background:var(--ac);margin-top:8px}
 </style>
 </head>
 <body>
 <header class="topbar">
   <button type="button" class="menubtn" id="menuBtn" aria-label="Menüyü aç veya kapat"><i></i><i></i><i></i></button>
   <div class="ttl" id="ttl">Panel</div>
+  <span class="tdate" id="tdate"></span>
   <button type="button" class="acct" id="acctBtn">Giriş yap</button>
 </header>
 <div class="nolog" id="nologBanner" style="display:none"><span>Giriş yapmadığınız için verileriniz yedeklenmez. Veriler yalnızca bu cihazda tutulur.</span><button type="button" id="nologBtn">Giriş yap</button></div>
 <aside class="side" id="side">
-  <div class="brand">Bonira<small>3D Baskı Muhasebe</small></div>
+  <div class="brand"><span class="bmark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg></span>Bonira<small>3D Baskı Muhasebe</small></div>
   <nav id="nav"></nav>
   <div class="sidefoot">Sürüm 1.0</div>
 </aside>
@@ -155,6 +211,7 @@ section.on{animation:sbmFade .28s ease both}
 <main>
 
 <section id="t-panel" class="on">
+  <div class="greet" id="greet"></div>
   <div class="card"><div class="grid" id="kartlar"></div></div>
   <div id="uyar"></div>
   <div class="card"><h2>Beklenen ödemeler</h2><div class="tw"><table id="bL"></table></div><div class="note">Para elinize geçince “Tahsil edildi”ye basın; kasaya girer ve listeden kalkar.</div></div>
@@ -950,6 +1007,13 @@ window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
     $('acctIn').style.display=on?'none':'block';
     $('acctOut').style.display=on?'block':'none';
     $('acctDel').style.display=on?'block':'none';
+    greet();
+  }
+  function greet(){
+    var s=new Date().getHours();
+    var sel=s>=5&&s<11?'Günaydın':s>=11&&s<17?'İyi günler':s>=17&&s<22?'İyi akşamlar':'İyi geceler';
+    var ad=(user&&user.displayName)?user.displayName.split(' ')[0]:'';
+    var el=$('greet'); if(el) el.textContent=sel+(ad?', '+ad:'')+'.';
   }
   function showModal(v){$('authModal').style.display=v?'flex':'none'; if(v){ msg(''); syncConsent() } }
   var CONSENT='bonira-consent', CVER='2026-12-20';
@@ -1071,6 +1135,8 @@ window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
     catch(e){ msg(hata(e)) }
   });
 
+  greet();
+  $('tdate').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   ui();
   prefillConsent();
   if(!asked()||!consentOk()) showModal(true);
