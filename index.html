@@ -72,7 +72,8 @@ body.menu-open .side{transform:none}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .2s;z-index:35}
 body.menu-open .scrim{opacity:1;pointer-events:auto}
 a.lbtn{display:block;padding:12px 14px;border:1px solid var(--bd);border-radius:8px;color:var(--ac);text-decoration:none;margin-bottom:8px;background:var(--bg);font-weight:500}
-a.lbtn:hover{border-color:var(--ac)}
+a.lbtn:hover,label.lbtn:hover{border-color:var(--ac)}
+label.lbtn{display:block;padding:12px 14px;border:1px solid var(--bd);border-radius:8px;color:var(--ac);background:var(--bg);font-weight:500}
 .card{box-shadow:0 1px 2px rgba(0,0,0,.04);border-radius:10px}
 button{border-radius:8px}
 @media (min-width:960px){
@@ -257,6 +258,12 @@ button{border-radius:8px}
     </div>
     <div class="note">G-code ile üretilen modellerde maliyet, G-code'da yazan tutardır; buradaki değer eklenmez. G-code olmayan üretimlerde ve modeli yazılmayan siparişlerde bu değer kullanılır. Her sipariş, kaydedildiği andaki fiyat ve maliyetle hesaplanır.</div>
     <div class="note" id="depo"></div></div>
+  <div class="card"><h2>Yedek</h2>
+    <p class="note" style="margin:0 0 10px">Kayıtlarınızı JSON dosyası olarak indirebilir veya daha önce aldığınız bir yedeği geri yükleyebilirsiniz. Geri yükleme, mevcut kayıtların yerine geçer.</p>
+    <button type="button" class="btn" id="yedekAl" style="width:100%">Yedek indir</button>
+    <label class="lbtn" for="yedekDosya" style="cursor:pointer;text-align:center;margin-top:8px">Yedekten geri yükle</label>
+    <input type="file" id="yedekDosya" accept=".json,application/json" style="display:none">
+  </div>
   <div class="card"><h2>Görünüm</h2>
     <div class="row"><div><label for="thSel">Tema</label>
       <select id="thSel"><option value="system">Sistem ayarını kullan</option><option value="light">Açık</option><option value="dark">Koyu</option></select></div></div>
@@ -805,5 +812,31 @@ sekme('panel');render();baslat();
 })();
 </script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
+<script>
+(function(){
+  var KEY='figur-v2';
+  function tarih(){var d=new Date(),z=function(n){return (n<10?'0':'')+n};return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+  document.getElementById('yedekAl').addEventListener('click',function(){
+    var veri=null; try{veri=localStorage.getItem(KEY)}catch(e){}
+    if(!veri){ alert('İndirilecek kayıt bulunamadı.'); return }
+    var blob=new Blob([veri],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url; a.download='bonira-yedek-'+tarih()+'.json'; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url); a.remove()},1000);
+  });
+  document.getElementById('yedekDosya').addEventListener('change',function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader();
+    r.onload=function(){
+      var d; try{ d=JSON.parse(r.result) }catch(err){ alert('Dosya okunamadı. Lütfen Bonira yedek dosyasını seçin.'); return }
+      if(!d||!Array.isArray(d.k)||typeof d.a!=='object'){ alert('Bu dosya geçerli bir Bonira yedeği değil.'); return }
+      if(!confirm('Mevcut kayıtlar bu yedekle değiştirilecek ('+d.k.length+' kayıt). Devam edilsin mi?')){ e.target.value=''; return }
+      try{ localStorage.setItem(KEY,JSON.stringify({k:d.k,a:d.a})) }catch(err){ alert('Yedek kaydedilemedi: '+err.message); return }
+      alert('Yedek geri yüklendi. Uygulama yeniden açılıyor.');
+      location.reload();
+    };
+    r.readAsText(f);
+  });
+})();
+</script>
 </body>
 </html>
