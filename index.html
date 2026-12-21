@@ -192,6 +192,18 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acbg) 55%,transparent)}
 
 .greet{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:2px 2px 16px;color:var(--tx)}
 .greet::after{content:"";display:block;width:36px;height:3px;border-radius:2px;background:var(--ac);margin-top:8px}
+
+#intro{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(900px 500px at 50% 35%,#1d6b63 0%,#0b3b38 60%,#082a28 100%);transition:opacity .55s ease,visibility .55s;}
+#intro.out{opacity:0;visibility:hidden}
+#intro svg{width:130px;height:130px;overflow:visible}
+#intro polygon{opacity:0;transform-box:fill-box;transform-origin:center;animation:iFace .6s cubic-bezier(.2,.8,.2,1) forwards}
+#intro .f1{animation-delay:.10s}
+#intro .f2{animation-delay:.28s}
+#intro .f3{animation-delay:.46s}
+@keyframes iFace{from{opacity:0;transform:translateY(-14px) scale(.85)}to{opacity:1;transform:none}}
+#intro .itxt{font-family:Georgia,"Times New Roman",serif;font-size:26px;letter-spacing:.14em;color:#f3eee2;opacity:0;animation:iTxt .6s ease .75s forwards}
+@keyframes iTxt{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.big b.pos{color:#16a34a}.big b.neg{color:#dc2626}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f766e">
@@ -199,6 +211,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--acbg) 55%,transparent)}
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<div id="intro"><svg viewBox="0 0 120 120" aria-hidden="true"><polygon class="f1" points="60,14 102,38 60,62 18,38" fill="#ecE7DA"/><polygon class="f2" points="18,38 60,62 60,106 18,82" fill="#3E8C82"/><polygon class="f3" points="60,62 102,38 102,82 60,106" fill="#22625C"/></svg><div class="itxt">Bonira</div></div>
 <header class="topbar">
   <button type="button" class="menubtn" id="menuBtn" aria-label="Menüyü aç veya kapat"><i></i><i></i><i></i></button>
   <div class="ttl" id="ttl">Panel</div>
@@ -1140,11 +1153,28 @@ window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
   });
 
   greet();
+  setTimeout(function(){var e=$('intro'); if(e){e.classList.add('out'); setTimeout(function(){e.remove()},650)}},1900);
   $('tdate').textContent=new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'});
   ui();
   prefillConsent();
   if(!asked()||!consentOk()) showModal(true);
   init();
+})();
+</script>
+<script>
+(function(){
+  var panel=document.getElementById('t-panel'); if(!panel) return;
+  function paint(){
+    panel.querySelectorAll('.big b').forEach(function(b){
+      var t=b.textContent||'';
+      if(t.indexOf('₺')<0){ b.classList.remove('pos','neg'); return; }
+      var n=parseFloat(t.replace(/[₺\s.]/g,'').replace(',','.'));
+      b.classList.remove('pos','neg');
+      if(n>0) b.classList.add('pos'); else if(n<0) b.classList.add('neg');
+    });
+  }
+  new MutationObserver(paint).observe(panel,{childList:true,subtree:true,characterData:true});
+  paint();
 })();
 </script>
 </body>
