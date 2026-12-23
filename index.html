@@ -317,6 +317,7 @@ input,select,textarea{font-size:15px}
 .tprev{background:transparent;color:var(--mut);box-shadow:none;min-width:70px}
 .tprev:disabled{opacity:.35;cursor:not-allowed}
 .tskip{box-shadow:none}
+.selbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.selbar button{padding:8px 12px;font-size:13px}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f766e">
@@ -379,7 +380,8 @@ input,select,textarea{font-size:15px}
       <div><label for="uA">Üretilen adet</label><input type="number" id="uA" min="1" inputmode="numeric"></div>
       <div><label for="uM">Model / ürün</label><input id="uM" placeholder="örn. model adı"><datalist id="mDl"></datalist></div>
       <div><label for="uN">Not</label><input id="uN"></div>
-    </div><button class="pri" id="uK" type="button">Üretimi kaydet</button><div class="warn" id="uW"></div></div>
+      <div><label for="uFp">Baskı bozuldu mu? Durdurduğunuz yüzde (%)</label><input type="number" id="uFp" min="1" max="99" inputmode="numeric" placeholder="örn. 40"></div>
+    </div><div class="note" style="margin:0 0 10px">Yüzde girerseniz, kullanılan gram bu yüzdeye göre hesaplanır, kalanı stoğa geri yazılmaz. Fire gramı ve maliyeti not alanına yazılır.</div><button class="pri" id="uK" type="button">Üretimi kaydet</button><div class="warn" id="uW"></div></div>
   <div class="card"><h2>Stoktan düş (satış dışı)</h2>
     <div class="row">
       <div><label for="dT">Tarih</label><input type="date" id="dT"></div>
@@ -660,7 +662,7 @@ function render(){var HP=K.some(function(r){return r.tur==='siparis'&&para(r)>0}
   var sp=K.filter(function(r){return r.tur==='siparis'&&!oDone(r)&&(!f||(f==='bekliyor'?r.durum==='bekliyor':(r.durum==='teslim'&&tut(r)-(r.odenen||0)>0.004)))}).sort(function(a,c){return c.tarih.localeCompare(a.tarih)||c.ts-a.ts});
   $('sL').innerHTML='<tr><th>Sipariş / teslim</th><th>Müşteri</th><th>Adet</th><th>Tutar</th>'+(HP?'<th>Para</th>':'')+'<th>Tahsil</th><th>Durum</th><th></th></tr>'+(sp.length?srt(sp,SO.s,function(r){return r.kantin||''},function(r){return r.adet}).map(function(r){
     var id=esc(r.id),te=r.durum==='teslim',eks=tut(r)-(r.odenen||0);
-    return '<tr><td>'+fd(r.tarih)+(te&&r.tt!==r.tarih?' → '+fd(r.tt):'')+'</td><td>'+esc(r.kantin)+(r.model?' <span class="tag">'+esc(r.model)+'</span>':'')+'</td><td>'+r.adet+'</td><td>'+tl.format(tut(r))+(HP?'</td><td>'+tl.format(para(r)):'')+'</td><td>'+tl.format(r.odenen||0)+'</td><td>'+(te?'<span class="tag o">Teslim</span>':'<span class="tag w">Bekliyor</span>')+(eks>0.004?' <span class="tag b">'+tl.format(eks)+' kalan</span>':'')+'</td><td>'+(te?'':'<button class="sm" data-a="teslim" data-id="'+id+'" type="button">Teslim et</button>')+(eks>0.004?'<button class="sm alt" data-a="tahsil" data-id="'+id+'" type="button">Tahsil et</button>':'')+'<button class="sm ghost" data-a="sil" data-id="'+id+'" type="button">Sil</button></td></tr>'}).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mut)">Kayıt yok.</td></tr>');
+    return '<tr><td>'+fd(r.tarih)+(te&&r.tt!==r.tarih?' → '+fd(r.tt):'')+'</td><td>'+esc(r.kantin)+(r.model?' <span class="tag">'+esc(r.model)+'</span>':'')+(te?'':' <small style="color:var(--mut)">üretilen stok: '+mAv(r.model)+' adet</small>')+'</td><td>'+r.adet+'</td><td>'+tl.format(tut(r))+(HP?'</td><td>'+tl.format(para(r)):'')+'</td><td>'+tl.format(r.odenen||0)+'</td><td>'+(te?'<span class="tag o">Teslim</span>':'<span class="tag w">Bekliyor</span>')+(eks>0.004?' <span class="tag b">'+tl.format(eks)+' kalan</span>':'')+'</td><td>'+(te?'':'<button class="sm" data-a="teslim" data-id="'+id+'" type="button">Teslim et</button>')+(eks>0.004?'<button class="sm alt" data-a="tahsil" data-id="'+id+'" type="button">Tahsil et</button>':'')+'<button class="sm ghost" data-a="sil" data-id="'+id+'" type="button">Sil</button></td></tr>'}).join(''):'<tr><td colspan="8" style="text-align:center;color:var(--mut)">Kayıt yok.</td></tr>');
   // kasa
   var gi=0,ci=0;ol.forEach(function(e){gi+=e.g;ci+=e.c});
   $('kKart').innerHTML=kart('Kasadaki para',tl.format(kasa),cls(kasa))+kart('Toplam giren',tl.format(gi),'pos')+kart('Toplam çıkan',tl.format(ci),'neg')+kart('Açılış kasası',tl.format(A.acilis||0));
@@ -747,11 +749,12 @@ document.addEventListener('click',function(e){
   if(a==='teslim'){var st=stok();$('sW').textContent=r.adet>st?'Dikkat: stokta '+st+' adet var, '+r.adet+' teslim edildi. Stok eksiye düştü.':'';guncelle(id,{durum:'teslim',tt:bugun()})}
   if(a==='tahsil')guncelle(id,{odenen:tut(r),ot:bugun()});
 });
-$('uK').onclick=function(){var a=int($('uA').value);if(!a)return;
-  var fid=$('uF').value,tg=num($('uG').value);$('uW').textContent='';
+$('uK').onclick=function(){var a=int($('uA').value),pct=num($('uFp').value);if(!a&&!(pct>0))return;
+  var fid=$('uF').value,tg0=num($('uG').value),fire=pct>0&&pct<100,tg=fire?Math.round(tg0*pct/100):tg0,fireC=fire?Math.round(tg*rafKgf(fid)/1000*100)/100:0;$('uW').textContent='';
   if(fid&&tg){var rs=rafStok()[fid];if(rs&&rs.g<tg)$('uW').textContent='Dikkat: rafta '+Math.round(rs.g)+' g kalmıştı, '+tg+' g kullandınız. Stok eksiye düştü, yeni filament ekleyin.'}
-  ekle({tur:'uretim',tarih:$('uT').value||bugun(),adet:a,gr:num($('uG').value)/a,fgr:num($('uG').value),fid:$('uF').value,cm:Math.round(num($('uG').value)*rafKgf($('uF').value)/1000/a*100)/100,model:$('uM').value.trim().slice(0,60),not:$('uN').value.trim().slice(0,80),m:A.maliyet||0});
-  $('uA').value='';$('uN').value='';$('uG').value=''};
+  var note=$('uN').value.trim().slice(0,80);if(fire)note='FİRE %'+pct+' · '+tg+' g · '+tl.format(fireC)+(note?' · '+note:'');
+  ekle({tur:'uretim',tarih:$('uT').value||bugun(),adet:a,gr:a?tg/a:0,fgr:tg,fid:fid,cm:a?Math.round(tg*rafKgf(fid)/1000/a*100)/100:0,model:$('uM').value.trim().slice(0,60),not:note,m:A.maliyet||0,fire:fire?pct:0});
+  $('uA').value='';$('uN').value='';$('uG').value='';$('uFp').value=''};
 $('sK').onclick=function(){var a=int($('sA').value);if(!a){$('sW').textContent='Lütfen adedi girin.';return}
   var te=$('sD').value==='teslim',t=$('sT').value||bugun(),o=num($('sO').value);
   if(te&&a>stok())$('sW').textContent='Dikkat: stokta '+stok()+' adet var, '+a+' teslim ediyorsunuz. Yine de kaydedildi.';else $('sW').textContent='';
@@ -903,12 +906,17 @@ $('edK').onclick=function(){var r=ALL.filter(function(x){return x.id===EID})[0];
   guncelle(EID,P)};
 var SPS={},sPH='';
 function modelList(){var m={};K.forEach(function(r){var n=(r.model||'').trim();if(!n)return;var k=n.toLowerCase(),x=m[k]||(m[k]={n:n,t:0,s:0});if(r.tur==='uretim')x.t+=r.adet;else if(r.tur==='siparis'&&r.durum==='teslim')x.s+=r.adet});return Object.keys(m).map(function(k){return m[k]}).sort(function(a,b){return a.n.localeCompare(b.n,'tr')})}
-function sPick(){var h='';modelList().forEach(function(m){var k=m.n.toLowerCase(),s=SPS[k]||(SPS[k]={n:m.n,on:false,a:''});
+function mAv(n){var k=(n||'').toLowerCase(),m=modelList().filter(function(x){return x.n.toLowerCase()===k})[0];return m?m.t-m.s:0}
+function sPick(){var h='<div class="selbar"><button type="button" class="alt" data-selall="1">Hepsini seç (stokta olan)</button><button type="button" class="alt" data-selnone="1">Temizle</button></div>';modelList().forEach(function(m){var k=m.n.toLowerCase(),s=SPS[k]||(SPS[k]={n:m.n,on:false,a:''});
   h+='<label class="mrow"><input type="checkbox" data-mk="'+esc(k)+'"'+(s.on?' checked':'')+'><span>'+esc(m.n)+' <small style="color:var(--mut)">(stok '+(m.t-m.s)+')</small></span><input type="number" min="1" inputmode="numeric" placeholder="adet" data-ma="'+esc(k)+'" value="'+esc(s.a)+'"'+(s.on?'':' disabled')+'></label>'});
   if(!h)h='<div class="note" style="margin:0">Henüz model yok. Üretim kaydına model adı yazdığınızda burada seçilebilir.</div>';
   if(h!==sPH){sPH=h;$('sMP').innerHTML=h}}
 function sLines(){var L=[];Object.keys(SPS).forEach(function(k){var s=SPS[k];if(s.on&&s.a>0)L.push({model:s.n,adet:s.a})});var a0=int($('sA').value);if(a0)L.push({model:$('sM').value.trim().slice(0,60),adet:a0});return L}
-$('sMP').addEventListener('change',function(e){var t=e.target,k=t.dataset.mk;if(k==null||!SPS[k])return;SPS[k].on=t.checked;if(t.checked&&!SPS[k].a)SPS[k].a=1;sPick();sOn()});
+$('sMP').addEventListener('change',function(e){var t=e.target,k=t.dataset.mk;if(k==null||!SPS[k])return;SPS[k].on=t.checked;if(t.checked&&!SPS[k].a){var av0=mAv(SPS[k].n);SPS[k].a=av0>0?av0:''}sPick();sOn()});
+$('sMP').addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.selall){modelList().forEach(function(m){var k=m.n.toLowerCase(),s=SPS[k]||(SPS[k]={n:m.n,on:false,a:''}),av=m.t-m.s;s.on=av>0;s.a=av>0?av:''})}
+  else if(t.dataset.selnone){Object.keys(SPS).forEach(function(k){SPS[k].on=false})}
+  sPick();sOn()});
 $('sMP').addEventListener('input',function(e){var t=e.target,k=t.dataset.ma;if(k==null||!SPS[k])return;SPS[k].a=int(t.value)||'';sOn()});
 function sOn(){var L=sLines(),f=num($('sF').value),pm=0;
   if(!L.length){$('sP').textContent='Model seçip adet girin.';return}
@@ -1456,6 +1464,38 @@ window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
   });
   // ilk acilista (giris zaten yapilmis ve tur bitmemisse)
   setTimeout(window.tourCheck,2200);
+})();
+</script>
+<script>
+(function(){
+  var TOT=/adet|tutar|gram|\bg\b|maliyet|kâr|kar|tahsil|kalan|fire|ciro|gider|masraf|net|gelir|₺/i;
+  var MONEY=/₺|tutar|maliyet|kâr|kar|tahsil|kalan|gelir|gider|masraf|net|ciro/i;
+  function num2(s){return parseFloat(String(s||'').replace(/[^\d,\-]/g,'').replace(',','.'))||0}
+  function fmt(n,name){return MONEY.test(name)?n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}):String(Math.round(n*100)/100).replace('.',',')}
+  function addTotal(id){
+    var t=document.getElementById(id); if(!t) return;
+    var rows=[].slice.call(t.querySelectorAll('tr'));
+    if(rows.length<2 || t.querySelector('tr.trow-tot')) return;
+    var hdr=[].slice.call(rows[0].children).map(function(c){return c.textContent.trim()});
+    var data=rows.slice(1).filter(function(r){return r.children.length>1 && !r.querySelector('td[colspan]')});
+    if(!data.length) return;
+    var tr=document.createElement('tr'); tr.className='trow-tot';
+    hdr.forEach(function(name,i){
+      var td=document.createElement('td'); td.style.borderTop='2px solid var(--bd)'; td.style.fontWeight='700';
+      if(i===0){ td.innerHTML='Toplam <small style="color:var(--mut);font-weight:500">('+data.length+' kayıt)</small>'; }
+      else if(TOT.test(name)){
+        var s=0; data.forEach(function(r){ if(r.children[i]) s+=num2(r.children[i].textContent) });
+        td.textContent=fmt(s,name);
+      }
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  }
+  ['sL','uL','rfL'].forEach(function(id){
+    var t=document.getElementById(id); if(!t) return;
+    new MutationObserver(function(){ addTotal(id) }).observe(t,{childList:true,subtree:true});
+    addTotal(id);
+  });
 })();
 </script>
 </body>
