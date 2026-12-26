@@ -319,6 +319,22 @@ input,select,textarea{font-size:15px}
 .tskip{box-shadow:none}
 .selbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.selbar button{padding:8px 12px;font-size:13px}
 .grp-sum{cursor:pointer;background:color-mix(in srgb,var(--acbg) 45%,transparent)}.grp-sum td{font-weight:500}.grp-sum .tgl{font-size:12px;color:var(--ac);font-weight:600}
+.yzgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.yzc{border:1px solid var(--bd);border-radius:12px;padding:10px;background:var(--card)}
+.yzst{position:relative;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,#0f3d45 0%,#0a1f24 75%);overflow:hidden;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center}
+.yzst img{width:100%;height:100%;object-fit:contain}
+.yzt{font-weight:700;margin-top:8px}
+.yzm{font-size:12px;color:var(--mut);margin-top:2px}
+.yzbtns{display:flex;gap:6px;margin-top:8px}
+.yzbtns button{flex:1;padding:7px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);cursor:pointer;font-size:13px}
+.yzbtns button.del{color:var(--bad)}
+.yzres{max-height:240px;overflow:auto;border:1px solid var(--bd);border-radius:10px;margin:8px 0}
+.yzres button{display:block;width:100%;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--bd);background:transparent;color:var(--tx);cursor:pointer;font-size:14px}
+.yzres button:hover,.yzres button.on{background:var(--acbg)}
+.yzres small{color:var(--mut)}
+.yzpv{display:grid;grid-template-columns:200px 1fr;gap:12px;align-items:center;margin:8px 0}
+.yzpv .yzst{max-width:200px}
+@media (max-width:600px){.yzpv{grid-template-columns:1fr}}
 </style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0f766e">
@@ -367,7 +383,7 @@ input,select,textarea{font-size:15px}
         <div><label for="gcA">Üretilen adet</label><input type="number" id="gcA" min="1" inputmode="numeric"></div>
         <div><label for="gcN">Tabla sayısı</label><input type="number" id="gcN" min="1" value="1" inputmode="numeric"></div>
         <div><label for="gcD">Tarih</label><input type="date" id="gcD"></div>
-        <div><label for="gcX">Toplam maliyet (₺, G-code'dan)</label><input type="number" id="gcX" min="0" step="0.01" inputmode="decimal"></div>
+        <div><label for="gcY">Yazıcı</label><select id="gcY"></select></div><div><label for="gcSa">Baskı süresi (saat, boşsa G-code)</label><input type="number" id="gcSa" min="0" step="0.01" inputmode="decimal"></div>
       </div>
       <button class="pri" id="gcK" type="button">G-code üretimini kaydet</button><div class="warn" id="gcW"></div>
     </div>
@@ -382,6 +398,8 @@ input,select,textarea{font-size:15px}
       <div><label for="uM">Model / ürün</label><input id="uM" placeholder="örn. model adı"><datalist id="mDl"></datalist></div>
       <div><label for="uN">Not</label><input id="uN"></div>
       <div><label for="uFp">Baskı bozuldu mu? Durdurduğunuz yüzde (%)</label><input type="number" id="uFp" min="1" max="99" inputmode="numeric" placeholder="örn. 40"></div>
+      <div><label for="uY">Yazıcı</label><select id="uY"></select></div>
+      <div><label for="uSa">Baskı süresi (saat)</label><input type="number" id="uSa" min="0" step="0.01" inputmode="decimal" placeholder="örn. 3,5"></div>
     </div><div class="note" style="margin:0 0 10px">Yüzde girerseniz, kullanılan gram bu yüzdeye göre hesaplanır, kalanı stoğa geri yazılmaz. Fire gramı ve maliyeti not alanına yazılır.</div><button class="pri" id="uK" type="button">Üretimi kaydet</button><div class="warn" id="uW"></div></div>
   <div class="card"><h2>Stoktan düş (satış dışı)</h2>
     <div class="row">
@@ -494,6 +512,30 @@ input,select,textarea{font-size:15px}
     <div class="note">Sildiğiniz kayıtlar önce buraya taşınır ve raporlara, kasaya, stoka dahil edilmez. “Geri yükle” ile eski yerine döner. Klasörü boşaltınca ya da “Kalıcı sil” deyince kayıtlar tamamen yok olur, geri getirilemez.</div></div>
 </section>
 
+<section id="t-yazici">
+  <div class="card"><h2>Yazıcılarım</h2>
+    <div class="note" style="margin:0 0 10px">Yazıcınızı ekleyin, gücü otomatik dolsun. Baskı kaydında yazıcıyı seçince elektrik maliyeti ve çalışma saati o yazıcıya yazılır.</div>
+    <div class="yzgrid" id="yzList"></div>
+    <div class="note" id="yzOzet" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h2 id="yzFT">Yazıcı ekle</h2>
+    <label for="yzAra">Yazıcı ara (marka veya model)</label>
+    <input id="yzAra" placeholder="örn. A1, Ender, Prusa, Kobra" autocomplete="off">
+    <div class="yzres" id="yzRes"></div>
+    <div class="yzpv"><div class="yzst" id="yzPvImg"></div><div id="yzPvTx"></div></div>
+    <div class="row">
+      <div><label for="yzAd">Yazıcıya isim verin</label><input id="yzAd" placeholder="örn. Mavi A1" maxlength="40"></div>
+      <div><label for="yzW">Güç tüketimi (watt)</label><input type="number" id="yzW" min="1" step="1" inputmode="numeric"></div>
+      <div><label for="yzM">Çoklu filament</label><select id="yzM"><option value="0">Yok</option><option value="2">2 renk</option><option value="4">4 renk</option><option value="5">5 renk</option><option value="7">7 renk</option><option value="9">9 renk</option></select></div>
+    </div>
+    <div class="note">Watt, seçtiğiniz modelden otomatik gelir; isterseniz değiştirebilirsiniz.</div>
+    <button class="pri" id="yzK" type="button">Yazıcıyı ekle</button>
+    <button class="alt" id="yzIp" type="button" hidden>Düzenlemeyi bırak</button>
+    <div class="warn" id="yzWn"></div>
+    <div class="note" style="margin-top:10px">Görseller, yazıcı tipine göre çizilmiş temsili hologramlardır; birebir model görünümü değildir.</div>
+  </div>
+</section>
+
 <section id="t-ayar">
   <div class="card"><h2>Ayarlar</h2>
     <div class="row">
@@ -501,9 +543,26 @@ input,select,textarea{font-size:15px}
       <div><label for="aM">Ürün başı maliyet (₺): G-code olmayan ürünler</label><input type="number" id="aM" min="0" step="0.01" inputmode="decimal"></div>
       <div><label for="aK">Açılış kasası (₺)</label><input type="number" id="aK" min="0" step="0.01" inputmode="decimal"></div>
     </div>
-    <div class="note">G-code ile üretilen modellerde maliyet, G-code'da yazan tutardır; buradaki değer eklenmez. G-code olmayan üretimlerde ve modeli yazılmayan siparişlerde bu değer kullanılır. Her sipariş, kaydedildiği andaki fiyat ve maliyetle hesaplanır.</div>
+    <div class="note">G-code ile üretilen modellerde maliyet, raftaki filament fiyatı × kullanılan gram ile elektrik maliyetinin toplamıdır; G-code içindeki tutar kullanılmaz. G-code olmayan üretimlerde ve modeli yazılmayan siparişlerde bu değer kullanılır. Her sipariş, kaydedildiği andaki fiyat ve maliyetle hesaplanır.</div>
     <div class="note" id="depo"></div></div>
-  <div class="card"><h2>Hesap</h2>
+  <div class="card"><h2>Elektrik tarifesi</h2>
+  <div class="row"><div><label for="trM">Tarife türü</label><select id="trM"><option value="tek">Tek zamanlı (sabit fiyat)</option><option value="uc">3 zamanlı (gündüz · puant · gece)</option></select></div></div>
+  <div class="row" id="trA"><div><label for="trTek">Kilowatt saat fiyatı (₺/kWh)</label><input type="number" id="trTek" min="0" step="0.0001" inputmode="decimal"></div></div>
+  <div id="trB" style="display:none">
+    <div class="row">
+      <div><label for="trGun">Gündüz (₺/kWh)</label><input type="number" id="trGun" min="0" step="0.0001" inputmode="decimal"></div>
+      <div><label for="trPun">Puant (₺/kWh)</label><input type="number" id="trPun" min="0" step="0.0001" inputmode="decimal"></div>
+      <div><label for="trGec">Gece (₺/kWh)</label><input type="number" id="trGec" min="0" step="0.0001" inputmode="decimal"></div>
+    </div>
+    <div class="row">
+      <div><label for="trSg">Baskıların % kaçı gündüz?</label><input type="number" id="trSg" min="0" max="100" inputmode="numeric" placeholder="örn. 30"></div>
+      <div><label for="trSp">Baskıların % kaçı puant?</label><input type="number" id="trSp" min="0" max="100" inputmode="numeric" placeholder="örn. 20"></div>
+      <div><label for="trSn">Baskıların % kaçı gece?</label><input type="number" id="trSn" min="0" max="100" inputmode="numeric" placeholder="örn. 50"></div>
+    </div>
+  </div>
+  <div class="note">Elektrik maliyeti = yazıcı gücü (kW) × baskı süresi (saat) × tarife. Üç zamanlıda ortalama fiyat, baskıların saatlere göre yüzdesine göre hesaplanır.</div>
+  <div class="prev" id="trOzet"></div></div>
+<div class="card"><h2>Hesap</h2>
     <p class="note" id="acctInfo" style="margin:0 0 10px"></p>
     <button type="button" id="acctIn" style="width:100%;padding:11px;border-radius:8px;border:0;background:var(--ac);color:#fff;font-weight:600;cursor:pointer">Giriş yap veya hesap oluştur</button>
     <button type="button" id="acctDel" class="danger">Hesabımı sil</button>
@@ -552,7 +611,7 @@ function setAll(a){ALL=a;K=a.filter(function(r){return !r.silindi});TR=a.filter(
 var $=function(i){return document.getElementById(i)};
 var tl=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2});
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function num(v){var n=parseFloat(v);return isFinite(n)&&n>0?n:0}
+function num(v){var s=String(v==null?'':v).trim();if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');var n=parseFloat(s);return isFinite(n)&&n>0?n:0}
 function int(v){return Math.floor(num(v))}
 function ds(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function bugun(){return ds(new Date())}
@@ -723,7 +782,7 @@ function render(){var HP=K.some(function(r){return r.tur==='siparis'&&para(r)>0}
   gcRender();
   fOn();sOn();
 }
-function fOn(){var g=int($('fG').value),p=num($('fP').value);$('fV').innerHTML=g&&p?'Tutar: <b>'+tl.format(g*p/1000)+'</b> ('+g+' g × '+tl.format(p)+'/kg)':'Gram ve kg fiyatını girin.'}
+function fOn(){var g=num($('fG').value),p=num($('fP').value);$('fV').innerHTML=g&&p?'Tutar: <b>'+tl.format(g*p/1000)+'</b> ('+g+' g × '+tl.format(p)+'/kg)':'Gram ve kg fiyatını girin.'}
 function sOn(){
   var a=int($('sA').value),f=num($('sF').value),pm=0;
   if(!a){$('sP').textContent='Adedi girin.';return}
@@ -731,9 +790,9 @@ function sOn(){
   $('sP').innerHTML='Tutar '+tl.format(c)+' · Ürün maliyeti '+tl.format(fm)+' → Net <b class="'+cls(n)+'">'+tl.format(n)+'</b>'}
 
 /* ---------- olaylar ---------- */
-function sekme(t){tab=t;['panel','uretim','sip','fil','kasa','defter','rap','gec','cop','ayar'].forEach(function(k){$('t-'+k).classList.toggle('on',k===t)});
+function sekme(t){tab=t;if(t==='uretim'&&window.yzSel)yzSel();if(t==='ayar'&&window.trYaz)trYaz();if(t==='yazici'&&window.yzRender)yzRender();['panel','uretim','sip','fil','kasa','defter','rap','gec','cop','ayar','yazici'].forEach(function(k){$('t-'+k).classList.toggle('on',k===t)});
   Array.prototype.forEach.call($('nav').children,function(b){b.classList.toggle('on',b.dataset.t===t)})}
-var TB=[['panel','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Panel'],['uretim','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Üretim'],['sip','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/></svg>Siparişler'],['fil','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>Filament'],['kasa','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Kasa'],['defter','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/></svg>Günlük defter'],['rap','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17V11M11 17V6M16 17v-4"/></svg>Raporlar'],['gec','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Geçmiş'],['cop','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Silinenler'],['ayar','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h6M14 12h6M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>Ayarlar']];
+var TB=[['panel','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Panel'],['uretim','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Üretim'],['sip','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9zM9 12h6M9 16h6"/></svg>Siparişler'],['fil','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>Filament'],['kasa','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14.5h2"/></svg>Kasa'],['defter','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/></svg>Günlük defter'],['rap','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 17V11M11 17V6M16 17v-4"/></svg>Raporlar'],['gec','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Geçmiş'],['cop','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>Silinenler'],['yazici','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>Yazıcılar'],['ayar','<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h6M14 12h6M4 18h10M18 18h2"/><circle cx="16" cy="6" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></svg>Ayarlar']];
 $('nav').innerHTML=TB.map(function(t){return '<button type="button" data-t="'+t[0]+'">'+t[1]+'</button>'}).join('');
 $('nav').onclick=function(e){if(e.target.dataset.t)sekme(e.target.dataset.t)};
 document.addEventListener('click',function(e){
@@ -752,11 +811,12 @@ document.addEventListener('click',function(e){
   if(a==='tahsil')guncelle(id,{odenen:tut(r),ot:bugun()});
 });
 $('uK').onclick=function(){var a=int($('uA').value),pct=num($('uFp').value);if(!a&&!(pct>0))return;
-  var fid=$('uF').value,tg0=num($('uG').value),fire=pct>0&&pct<100,tg=fire?Math.round(tg0*pct/100):tg0,fireC=fire?Math.round(tg*rafKgf(fid)/1000*100)/100:0;$('uW').textContent='';
+  var fid=$('uF').value,tg0=num($('uG').value),fire=pct>0&&pct<100,tg=fire?Math.round(tg0*pct)/100:tg0,fireC=fire?Math.round(tg*rafKgf(fid)/1000*100)/100:0;$('uW').textContent='';
   if(fid&&tg){var rs=rafStok()[fid];if(rs&&rs.g<tg)$('uW').textContent='Dikkat: rafta '+Math.round(rs.g)+' g kalmıştı, '+tg+' g kullandınız. Stok eksiye düştü, yeni filament ekleyin.'}
   var note=$('uN').value.trim().slice(0,80);if(fire)note='FİRE %'+pct+' · '+tg+' g · '+tl.format(fireC)+(note?' · '+note:'');
-  ekle({tur:'uretim',tarih:$('uT').value||bugun(),adet:a,gr:a?tg/a:0,fgr:tg,fid:fid,cm:a?Math.round(tg*rafKgf(fid)/1000/a*100)/100:0,model:$('uM').value.trim().slice(0,60),not:note,m:A.maliyet||0,fire:fire?pct:0});
-  $('uA').value='';$('uN').value='';$('uG').value='';$('uFp').value=''};
+  var yid=$('uY').value,yh=num($('uSa').value),el=elek(yid,yh),fil=tg*rafKgf(fid)/1000;
+  ekle({tur:'uretim',tarih:$('uT').value||bugun(),adet:a,gr:a?tg/a:0,fgr:tg,fid:fid,cm:a?Math.round((fil+el)/a*100)/100:0,model:$('uM').value.trim().slice(0,60),not:note,m:A.maliyet||0,fire:fire?pct:0,yz:yid,yh:yh,el:el});
+  $('uA').value='';$('uN').value='';$('uG').value='';$('uFp').value='';$('uSa').value=''};
 $('sK').onclick=function(){var a=int($('sA').value);if(!a){$('sW').textContent='Lütfen adedi girin.';return}
   var te=$('sD').value==='teslim',t=$('sT').value||bugun(),o=num($('sO').value);
   if(te&&a>stok())$('sW').textContent='Dikkat: stokta '+stok()+' adet var, '+a+' teslim ediyorsunuz. Yine de kaydedildi.';else $('sW').textContent='';
@@ -817,10 +877,10 @@ function gcRender(){var b=$('gcB');if(!GC){b.style.display='none';return}
   if(!$('gcM').value)$('gcM').value=GC.ad.replace(/(.gcode)?.3mf$|.gcode$/i,'').replace(/[_-]?plate[_-]?[0-9]+$/i,'');gcCost()}
 function cikti(r,w){var fl=r.fl||(r.fgr?[{rid:r.fid||'',g:r.fgr}]:[]),tot=0,mal=0,RS=rafStok(),a=r.adet||1,g=r.gc||{};
   function kk(t,v){return '<div class="big"><span>'+t+'</span><b style="font-size:18px">'+v+'</b></div>'}
-  var rows=fl.map(function(x){var ra=RS[x.rid],kg=r.gc?0:rafKgf(x.rid),m=kg?x.g*kg/1000:0;tot+=x.g;mal+=m;
+  var rows=fl.map(function(x){var ra=RS[x.rid],kg=rafKgf(x.rid),m=kg?x.g*kg/1000:0;tot+=x.g;mal+=m;
     return '<tr><td>'+(x.c?'<i class="sw" style="background:'+hx(x.c)+'"></i> ':'')+esc(ra?ra.r.ad:(x.n||'Raftan düşülmedi'))+'</td><td>'+esc(x.t||'')+'</td><td>'+Math.round(x.g*10)/10+' g</td><td>'+(x.k!=null?x.k+' g':'–')+'</td><td>'+(m?tl.format(m):'–')+'</td></tr>'}).join('');
-  if(r.gc&&r.cm>0)mal=r.cm*a;
-  $('gcOut').innerHTML='<div class="card"><h2>Üretim çıktısı</h2><div class="grid">'+kk('Model',esc(r.model||'–'))+kk('Üretilen adet',a)+kk('Toplam filament',Math.round(tot*10)/10+' g')+kk('Ürün başı',Math.round(tot/a*10)/10+' g')+(g.sure?kk('Baskı süresi',esc(g.sure)+(g.n>1?' × '+g.n:'')):'')+(mal?kk(r.gc?'Maliyet (G-code)':'Filament maliyeti',tl.format(mal)+' ('+tl.format(mal/a)+'/adet)'):'')+'</div><div class="tw" style="margin-top:10px"><table><tr><th>Renk (raf)</th><th>Tür</th><th>Kullanılan</th><th>Üretim sonrası kalan</th><th>Maliyet</th></tr>'+rows+'</table></div><div class="note">'+fd(r.tarih)+(g.ad?' · '+esc(g.ad):'')+(mal?'<br>Bu modeli siparişe yazdığınızda ürün başı '+tl.format(mal/a)+' filament maliyeti kâr hesabına otomatik eklenir.':'')+'</div>'+(w?'<div class="warn">'+esc(w)+'</div>':'')+'<button class="alt" type="button" data-a="cikkapat" style="margin-top:8px">Kapat</button></div>';
+  if(r.el)mal+=r.el;
+  $('gcOut').innerHTML='<div class="card"><h2>Üretim çıktısı</h2><div class="grid">'+kk('Model',esc(r.model||'–'))+kk('Üretilen adet',a)+kk('Toplam filament',Math.round(tot*10)/10+' g')+kk('Ürün başı',Math.round(tot/a*10)/10+' g')+(g.sure?kk('Baskı süresi',esc(g.sure)+(g.n>1?' × '+g.n:'')):'')+(mal?kk(r.el?'Filament + elektrik':'Filament maliyeti',tl.format(mal)+' ('+tl.format(mal/a)+'/adet)'):'')+'</div><div class="tw" style="margin-top:10px"><table><tr><th>Renk (raf)</th><th>Tür</th><th>Kullanılan</th><th>Üretim sonrası kalan</th><th>Maliyet</th></tr>'+rows+'</table></div><div class="note">'+fd(r.tarih)+(g.ad?' · '+esc(g.ad):'')+(mal?'<br>Bu modeli siparişe yazdığınızda ürün başı '+tl.format(mal/a)+' filament maliyeti kâr hesabına otomatik eklenir.':'')+'</div>'+(w?'<div class="warn">'+esc(w)+'</div>':'')+'<button class="alt" type="button" data-a="cikkapat" style="margin-top:8px">Kapat</button></div>';
   $('gcOut').scrollIntoView({behavior:'smooth',block:'start'})}
 $('gcF').onchange=async function(){var f=$('gcF').files[0];if(!f)return;$('gcS').textContent='Okunuyor...';GC=null;gcRender();
   try{var n=f.name,pl=[],p;
@@ -841,19 +901,20 @@ function gcCost(){if(!GC)return;var pl=GC.plates[GC.p],n=Math.max(1,int($('gcN')
   if(!GC.xe)$('gcX').value=pl.cost>0?Math.round(pl.cost*n*100)/100:'';c=num($('gcX').value);eks=(pl.cost>0||c>0)?0:1;
   $('gcC').innerHTML='Maliyet (G-code): <b>'+tl.format(c)+'</b>'+(a?' · ürün başı <b>'+tl.format(c/a)+'</b>':' (adedi girince ürün başı maliyet görünür)')+(eks?'<br><span class="warn">G-code içinde maliyet bilgisi yok. Dilimleyicide filament fiyatı tanımlı değilse 0 yazar; aşağıdaki Toplam maliyet alanına elle yazabilirsiniz.</span>':'')}
 ['gcA','gcN'].forEach(function(i){$(i).addEventListener('input',gcCost)});
-$('gcX').addEventListener('input',function(){if(GC){GC.xe=true;gcCost()}});
+
 $('gcP').onchange=function(){if(GC){GC.p=+$('gcP').value;GC.xe=false;gcRender()}};
 $('gcK').onclick=function(){if(!GC)return;var a=int($('gcA').value),n=Math.max(1,int($('gcN').value)||1),pl=GC.plates[GC.p];
   if(!a){$('gcW').textContent='Kaç adet ürettiğinizi yazın.';return}
   var RS=rafStok(),rem={},w=[],cost=0,fl=pl.fil.map(function(x){var o={rid:x.rid||'',g:Math.round(x.g*n*100)/100,c:x.c||'',t:x.t||'',n:x.n||''};
     if(o.rid)cost+=o.g*rafKgf(o.rid)/1000;
     if(o.rid&&RS[o.rid]){var cur=rem[o.rid]!=null?rem[o.rid]:RS[o.rid].g;rem[o.rid]=cur-o.g;o.k=Math.round(rem[o.rid]);if(rem[o.rid]<0)w.push(RS[o.rid].r.ad)}return o});
+  var fil=cost,yid=$('gcY').value,hrs=gcSaat(pl,n),el=elek(yid,hrs),cmv=Math.round((fil+el)/a*100)/100;
   var tg=fl.reduce(function(s,x){return s+x.g},0);
-  var rec={tur:'uretim',tarih:$('gcD').value||bugun(),adet:a,gr:tg/a,fgr:tg,fid:'',fl:fl,cm:Math.round(num($('gcX').value)/a*100)/100,gt:num($('gcX').value),model:$('gcM').value.trim().slice(0,60),not:'G-code: '+GC.ad.slice(0,50)+(n>1?' ×'+n:''),gc:{ad:GC.ad,sure:pl.sure||'',kat:pl.kat||0,n:n},m:A.maliyet||0};
+  var rec={tur:'uretim',tarih:$('gcD').value||bugun(),adet:a,gr:tg/a,fgr:tg,fid:'',fl:fl,cm:cmv,gt:fil+el,yz:yid,yh:hrs,el:el,model:$('gcM').value.trim().slice(0,60),not:'G-code: '+GC.ad.slice(0,50)+(n>1?' ×'+n:''),gc:{ad:GC.ad,sure:pl.sure||'',kat:pl.kat||0,n:n},m:A.maliyet||0};
   pl.fil.forEach(function(x){if(x.rid&&x.c&&RS[x.rid]&&RS[x.rid].r.hex!==x.c)guncelle(x.rid,{hex:x.c})});
   var snap=JSON.parse(JSON.stringify(rec));
   ekle(rec);
-  GC=null;$('gcF').value='';$('gcA').value='';$('gcM').value='';$('gcN').value='1';$('gcX').value='';$('gcW').textContent='';gcRender();
+  GC=null;$('gcF').value='';$('gcA').value='';$('gcM').value='';$('gcN').value='1';$('gcSa').value='';$('gcSa').dataset.man='';$('gcW').textContent='';gcRender();
   cikti(snap,w.length?'Dikkat: '+w.join(', ')+' rafta yetmedi, stok eksiye düştü. Yeni filament ekleyin.':'')};
 var RH={};
 function ifmt(v){return String(Math.round(v))}
@@ -889,7 +950,7 @@ ES={uretim:[['tarih','Tarih','date'],['model','Model','text'],['adet','Adet','nu
  kasa:[['tarih','Tarih','date'],['yon','Tür','sel',[['giris','Kasaya giriş'],['cikis','Kasadan çekim']]],['tutar','Tutar (₺)','num'],['ac','Açıklama','text']]};
 function duz(id){var r=ALL.filter(function(x){return x.id===id})[0];if(!r||!ES[r.tur])return;EID=id;$('edT').textContent='Kaydı düzenle';
   $('edF').innerHTML=ES[r.tur].map(function(f,i){var v=f[0]==='kasa'?(r.kasa?'1':'0'):r[f[0]];if(v==null)v='';
-    var inp=f[2]==='sel'?'<select data-ef="'+i+'">'+f[3].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===String(v)?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>':'<input data-ef="'+i+'" '+(f[2]==='num'?'type="number" step="any" inputmode="decimal"':f[2]==='date'?'type="date"':'type="text"')+' value="'+esc(v)+'">';
+    var inp=f[2]==='sel'?'<select data-ef="'+i+'">'+f[3].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===String(v)?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>':'<input data-ef="'+i+'" '+(f[2]==='num'?'type="text" inputmode="decimal"':f[2]==='date'?'type="date"':'type="text"')+' value="'+esc(v)+'">';
     return '<div><label>'+f[1]+'</label>'+inp+'</div>'}).join('');
   $('edm').style.display='flex'}
 $('edH').onclick=function(){$('edm').style.display='none'};
@@ -976,7 +1037,7 @@ function gcParse(t){var o={fil:[],sure:'',kat:0,cost:0,xc:0,total:0,meta:null},m
   g.forEach(function(v,i){if(v>0)o.fil.push({i:i,g:v,c:cs[i]||'',t:ts[i]||'',n:ns[i]||'',pr:pr[i]||0})});
   o.total=tot||o.fil.reduce(function(s,x){return s+x.g},0);o.meta={cs:cs,ts:ts,ns:ns,pr:pr};
   m=t.match(/total filament cost *[=:] *([0-9.]+)/);o.xc=m?sf(m[1]):0;
-  m=t.match(/model printing time: *([^;]+)/)||t.match(/estimated printing time[^=]*= *(.+)/);o.sure=m?m[1].trim():'';
+  o.sure=gcSure(t);
   m=t.match(/total layer number: *([0-9]+)/);o.kat=m?+m[1]:0;
   o.cost=gcPlateCost(o);return o}
 function gcWalk(p,t){var L=t.split('\n'),cur=0,len={},m,i,s,c,k,e;
@@ -998,13 +1059,20 @@ function gcRender(){var b=$('gcB');if(!GC){b.style.display='none';return}
     if(x.rid==null){var h=rk.filter(function(r){return r.r.hex&&x.c&&r.r.hex.toLowerCase()===x.c.toLowerCase()})[0];x.rid=h?h.r.id:''}
     return '<tr><td><i class="sw" style="background:'+hx(x.c)+'"></i> Slot '+(x.i+1)+'</td><td>'+esc(x.t)+'</td><td>'+Math.round(x.g*10)/10+' g</td><td>'+(x.pr?tl.format(x.pr):'–')+'</td><td><select data-gs="'+i+'"><option value="">Raftan düşme</option>'+rk.map(function(r){return '<option value="'+esc(r.r.id)+'"'+(r.r.id===x.rid?' selected':'')+'>'+esc(r.r.ad)+' ('+Math.round(r.g)+' g)</option>'}).join('')+'</select></td></tr>'}).join('');
   if(!$('gcM').value)$('gcM').value=GC.ad.replace(/(.gcode)?.3mf$|.gcode$/i,'').replace(/[_-]?plate[_-]?[0-9]+$/i,'');gcCost()}
-function gcCost(){if(!GC)return;var pl=GC.plates[GC.p],n=Math.max(1,int($('gcN').value)||1),a=int($('gcA').value),c;
-  if(!GC.xe)$('gcX').value=pl.cost>0?Math.round(pl.cost*n*100)/100:'';c=num($('gcX').value);
-  $('gcC').innerHTML='Maliyet (G-code): <b>'+tl.format(c)+'</b>'+(a?' · ürün başı <b>'+tl.format(c/a)+'</b>':' (adedi girince ürün başı maliyet görünür)')+(pl.cost>0?'<br><span style="color:var(--mut);font-size:12px">Hesap: kullanılan gram × G-code içindeki filament kg fiyatı. Fiyat dilimleyicide ₺/kg olarak girilmiş olmalı.</span>':'<br><span class="warn">G-code içinde filament fiyatı bulunamadı ya da 0. Toplam maliyet alanına elle yazabilirsiniz.</span>')}
-$('gcF').onchange=async function(){var f=$('gcF').files[0];if(!f)return;$('gcS').textContent='Okunuyor...';GC=null;gcRender();
-  try{var n=f.name,pl=[],p,pset=null;
+function gcCost(){if(!GC)return;var pl=GC.plates[GC.p],n=Math.max(1,int($('gcN').value)||1),a=int($('gcA').value),fil=0;
+  var sv=pl.sure?(Math.round(sureSa(pl.sure)*100)/100):'';
+  if(!$('gcSa').dataset.man)$('gcSa').value=sv;
+  var hrs=gcSaat(pl,n),el=elek($('gcY').value,hrs);
+  pl.fil.forEach(function(x){if(x.rid)fil+=x.g*n*rafKgf(x.rid)/1000});
+  var c=fil+el,gr=pl.fil.reduce(function(s,x){return s+x.g},0)*n;window.gcV={fil:fil,el:el,c:c,a:a,hrs:hrs,gr:gr};
+  $('gcC').innerHTML='<b>Kullanılan filament:</b> '+Math.round(gr)+' g · <b>Baskı süresi:</b> '+hStr(hrs)+(pl.sure?' (G-code: '+esc(pl.sure)+')':'')+(hrs>0?'':'<br><span class="warn">Dosyada baskı süresi bulunamadı. Süreyi elle girin, yoksa elektrik eklenmez.</span>')+'<br>'
+    +'Filament (raftan): <b>'+tl.format(Math.round(fil*100)/100)+'</b> · Elektrik: <b>'+tl.format(el)+'</b><br>'
+    +'<b>Toplam maliyet: '+tl.format(Math.round(c*100)/100)+'</b>'+(a?' · <b>Birim maliyet: '+tl.format(Math.round(c/a*100)/100)+'</b> ('+a+' adet)':' · Birim maliyet için üretilen adedi girin')
+    +(!$('gcY').value?'<br><span class="warn">Yazıcı seçmezseniz elektrik maliyeti eklenmez.</span>':'')}
+$('gcF').onchange=async function(){var f=$('gcF').files[0];if(!f)return;$('gcS').textContent='Okunuyor...';GC=null;gcRender();$('gcSa').value='';$('gcSa').dataset.man='';
+  try{var n=f.name,pl=[],p,pset=null,z=null;
     if(/[.]3mf$/i.test(n)){if(!window.JSZip)throw new Error('3mf okuyucu yüklenemedi. Dosyayı .gcode olarak dışa aktarıp tekrar deneyin.');
-      var z=await JSZip.loadAsync(f),si=z.file('Metadata/slice_info.config'),ps=z.file('Metadata/project_settings.config');
+      z=await JSZip.loadAsync(f);var si=z.file('Metadata/slice_info.config'),ps=z.file('Metadata/project_settings.config');
       if(ps){try{pset=JSON.parse(await ps.async('string'))}catch(e3){pset=null}}
       if(si)pl=pl3(await si.async('string'));
       if(pset)pl.forEach(function(q){var pr=(pset.filament_cost||[]).map(sf);q.fil.forEach(function(x){x.pr=pr[x.i]||0;if(!x.c&&pset.filament_colour)x.c=pset.filament_colour[x.i]||'';if(!x.n&&pset.filament_settings_id)x.n=pset.filament_settings_id[x.i]||''})});
@@ -1016,11 +1084,12 @@ $('gcF').onchange=async function(){var f=$('gcF').files[0];if(!f)return;$('gcS')
       if(!p.fil.length&&p.total>0){var M=p.meta;p.fil.push({i:0,g:p.total,c:M.cs[0]||'',t:M.ts[0]||'',n:M.ns[0]||'',pr:M.pr[0]||0});p.cost=gcPlateCost(p)}
       if(p.fil.length)pl=[p]}
     if(!pl.length)throw new Error('Dosyada filament bilgisi bulunamadı. Dilimlenmiş (sliced) bir G-code seçin.');
+    if(z){for(var si2=0;si2<pl.length;si2++){if(!pl[si2].sure){var pf=z.file('Metadata/plate_'+(pl[si2].idx||1)+'.gcode')||z.file(/[.]gcode$/i)[0];if(pf)pl[si2].sure=gcSure(await pf.async('string'))}}}
     pl.forEach(function(q){q.cost=gcPlateCost(q)});
     GC={ad:n,plates:pl,p:0};$('gcS').textContent='';gcRender()
   }catch(e){GC=null;$('gcS').textContent=(e&&e.message)||'Dosya okunamadı.';gcRender()}};
 function lc(x){return String(x||'').toLocaleLowerCase('tr')}
-function rfOn(){var g=int($('rfG').value),p=num($('rfF').value),ad=lc($('rfA').value.trim()),ex=ad?K.filter(function(r){return r.tur==='raf'&&lc(r.ad)===ad})[0]:null,q=ex?rafStok()[ex.id]:null;
+function rfOn(){var g=num($('rfG').value),p=num($('rfF').value),ad=lc($('rfA').value.trim()),ex=ad?K.filter(function(r){return r.tur==='raf'&&lc(r.ad)===ad})[0]:null,q=ex?rafStok()[ex.id]:null;
   $('rfV').textContent=(ex&&q?'Kayıtlı filament: '+ex.ad+' (kalan '+Math.round(q.g)+' g). Girdiğiniz miktar üzerine eklenecek. ':(ad?'Yeni renk olarak eklenecek. ':''))+(g&&p?'Tutar: '+tl.format(g*p/1000)+' ('+g+' g × '+tl.format(p)+'/kg)':'Gram ve kg fiyatını girin (fiyat girilmezse tutar 0 sayılır).')}
 var ACD=null,ACS=false;
 function acHide(){if(ACD){ACD.remove();ACD=null}}
@@ -1044,19 +1113,143 @@ function acAttach(id,kind,pick){var inp=$(id);if(!inp)return;inp.setAttribute('a
 acAttach('rfA','raf',function(o){var ex=K.filter(function(r){return r.tur==='raf'&&lc(r.ad)===lc(o.v)})[0];if(ex&&!$('rfF').value){var k=rafKgf(ex.id);if(k)$('rfF').value=k}rfOn()});
 acAttach('fR','raf');acAttach('uM','model');acAttach('gcM','model');acAttach('sM','model');acAttach('sKa','musteri');acAttach('kA','aciklama');
 ['rfA','rfG','rfF'].forEach(function(i){$(i).addEventListener('input',rfOn)});
-$('rfK').onclick=function(){var ad=$('rfA').value.trim().slice(0,60),g=int($('rfG').value),p=num($('rfF').value),mn=num($('rfM').value);
+$('rfK').onclick=function(){var ad=$('rfA').value.trim().slice(0,60),g=num($('rfG').value),p=num($('rfF').value),mn=num($('rfM').value);
   if(!ad||!g){$('rfW').textContent='Renk/ad ve gram girin.';return}$('rfW').textContent='';
   var ex=K.filter(function(r){return r.tur==='raf'&&(r.ad||'').toLowerCase()===ad.toLowerCase()})[0];
   function hr(rid){ekle({tur:'rafh',rid:rid,tarih:bugun(),gram:g,kgf:p,tutar:Math.round(g*p/10)/100,kasa:$('rfS').value==='1'&&p>0})}
-  if(ex){if(mn)guncelle(ex.id,{min:mn});hr(ex.id)}else ekleId({tur:'raf',ad:ad,min:mn||200},hr);
+  var hx=window.vzYeni||'';window.vzYeni='';if(ex){if(mn)guncelle(ex.id,{min:mn});if(hx)guncelle(ex.id,{hex:hx});hr(ex.id)}else ekleId({tur:'raf',ad:ad,min:mn||200,hex:hx},hr);
   ['rfA','rfG','rfF','rfM'].forEach(function(i){$(i).value=''});rfOn()};
 ['fG','fP'].forEach(function(i){$(i).addEventListener('input',fOn)});
-$('fK').onclick=function(){var g=int($('fG').value),p=num($('fP').value);if(!g||!p){$('fW').textContent='Gram ve kg fiyatını girin.';return}$('fW').textContent='';
+$('fK').onclick=function(){var g=num($('fG').value),p=num($('fP').value);if(!g||!p){$('fW').textContent='Gram ve kg fiyatını girin.';return}$('fW').textContent='';
   ekle({tur:'filament',tarih:$('fT').value||bugun(),gram:g,kgf:p,tutar:Math.round(g*p/10)/100,renk:$('fR').value.trim().slice(0,60),rid:$('fRf').value,kasa:$('fS').value==='1'});
   $('fG').value='';$('fR').value='';fOn()};
 ['uT','sT','kT','fT','gcD','dT'].forEach(function(i){$(i).value=bugun()});
 sekme('panel');render();baslat();
 window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
+var YZCAT=[["AnkerMake", "M5", 120, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 2", 163, "acik_kafa", "Test"], ["Anycubic", "Kobra 2 Max", 250, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 2 Neo", 130, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 2 Pro", 160, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 3", 200, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 3 Combo", 205, "acik_kafa", "Test"], ["Anycubic", "Kobra 3 Max", 220, "acik_kafa", "Tahmin"], ["Anycubic", "Kobra 3 V2 Combo", 180, "acik_kafa", "Test"], ["Anycubic", "Kobra S1", 170, "kapali", "Tahmin"], ["Anycubic", "Kobra S1 Combo", 180, "kapali", "Test"], ["Artillery", "Sidewinder X4 Plus", 165, "acik_yatak", "Test"], ["Artillery", "Sidewinder X4 Pro", 140, "acik_yatak", "Tahmin"], ["Bambu Lab", "A1", 95, "acik_kafa", "Üretici"], ["Bambu Lab", "A1 Combo", 99, "acik_kafa", "Hesap"], ["Bambu Lab", "A1 mini", 80, "acik_kafa", "Üretici"], ["Bambu Lab", "A1 mini Combo", 84, "acik_kafa", "Hesap"], ["Bambu Lab", "A2L", 145, "acik_kafa", "Üretici (aktarım)"], ["Bambu Lab", "A2L Combo", 149, "acik_kafa", "Hesap"], ["Bambu Lab", "H2C", 200, "buyuk", "Üretici (aktarım)"], ["Bambu Lab", "H2C AMS Combo", 212, "buyuk", "Hesap"], ["Bambu Lab", "H2D", 197, "buyuk", "Üretici"], ["Bambu Lab", "H2D AMS Combo", 209, "buyuk", "Hesap"], ["Bambu Lab", "H2D Pro", 200, "buyuk", "Tahmin"], ["Bambu Lab", "H2S", 200, "buyuk", "Üretici (aktarım)"], ["Bambu Lab", "H2S AMS Combo", 212, "buyuk", "Hesap"], ["Bambu Lab", "H3C", 240, "buyuk", "Üçüncü taraf"], ["Bambu Lab", "P1P", 110, "kapali", "Üretici"], ["Bambu Lab", "P1S", 105, "kapali", "Üretici"], ["Bambu Lab", "P1S Combo", 111, "kapali", "Hesap"], ["Bambu Lab", "P2S", 200, "kapali", "Üretici (aktarım)"], ["Bambu Lab", "P2S Combo", 212, "kapali", "Hesap"], ["Bambu Lab", "P3C", 210, "kapali", "Üçüncü taraf"], ["Bambu Lab", "X1", 105, "kapali", "Üretici"], ["Bambu Lab", "X1 Carbon", 105, "kapali", "Üretici"], ["Bambu Lab", "X1 Carbon Combo", 111, "kapali", "Hesap"], ["Bambu Lab", "X1E", 185, "kapali", "Üretici"], ["Bambu Lab", "X2D", 250, "buyuk", "Üretici (aktarım)"], ["Bambu Lab", "X2D Combo", 262, "buyuk", "Hesap"], ["Creality", "CR-10 SE", 150, "acik_yatak", "Tahmin"], ["Creality", "CR-10 Smart Pro", 180, "acik_yatak", "Tahmin"], ["Creality", "Ender-3", 125, "acik_yatak", "Test"], ["Creality", "Ender-3 Pro", 120, "acik_yatak", "Tahmin"], ["Creality", "Ender-3 S1", 125, "acik_yatak", "Tahmin"], ["Creality", "Ender-3 S1 Pro", 130, "acik_yatak", "Tahmin"], ["Creality", "Ender-3 V2", 116, "acik_yatak", "Test"], ["Creality", "Ender-3 V3", 124, "acik_yatak", "Test"], ["Creality", "Ender-3 V3 KE", 125, "acik_yatak", "Tahmin"], ["Creality", "Ender-3 V3 Plus", 170, "acik_yatak", "Tahmin"], ["Creality", "Ender-3 V3 SE", 125, "acik_yatak", "Tahmin"], ["Creality", "Hi", 154, "kapali", "Tahmin"], ["Creality", "Hi Combo", 166, "kapali", "Test"], ["Creality", "K1", 100, "kapali", "Test"], ["Creality", "K1 Max", 175, "kapali", "Test"], ["Creality", "K1 SE", 100, "kapali", "Tahmin"], ["Creality", "K1C", 144, "kapali", "Test"], ["Creality", "K2", 150, "kapali", "Tahmin"], ["Creality", "K2 Combo", 162, "kapali", "Tahmin"], ["Creality", "K2 Plus", 237, "buyuk", "Tahmin"], ["Creality", "K2 Plus Combo", 249, "buyuk", "Test"], ["Creality", "K2 Pro", 139, "kapali", "Tahmin"], ["Creality", "K2 Pro Combo", 151, "kapali", "Test"], ["Elegoo", "Centauri", 140, "kapali", "Tahmin"], ["Elegoo", "Centauri Carbon", 160, "kapali", "Test"], ["Elegoo", "Centauri Carbon 2", 106, "kapali", "Tahmin"], ["Elegoo", "Centauri Carbon 2 Combo", 110, "kapali", "Test"], ["Elegoo", "Neptune 3 Max", 200, "acik_yatak", "Tahmin"], ["Elegoo", "Neptune 3 Plus", 150, "acik_yatak", "Tahmin"], ["Elegoo", "Neptune 3 Pro", 65, "acik_yatak", "Test"], ["Elegoo", "Neptune 4", 175, "acik_yatak", "Test"], ["Elegoo", "Neptune 4 Max", 225, "acik_yatak", "Test"], ["Elegoo", "Neptune 4 Plus", 153, "acik_yatak", "Test"], ["Elegoo", "Neptune 4 Pro", 158, "acik_yatak", "Test"], ["Elegoo", "OrangeStorm Giga", 500, "buyuk", "Tahmin"], ["Flashforge", "AD5X", 115, "kapali", "Test"], ["Flashforge", "Adventurer 4", 130, "kapali", "Tahmin"], ["Flashforge", "Adventurer 5M", 130, "kapali", "Test"], ["Flashforge", "Adventurer 5M Pro", 130, "kapali", "Tahmin"], ["Flashforge", "Creator 5", 180, "kapali", "Tahmin"], ["Prusa", "CORE One", 90, "prusa", "Test"], ["Prusa", "CORE One L+", 90, "prusa", "Üretici (aktarım)"], ["Prusa", "CORE One+", 90, "prusa", "Üretici (aktarım)"], ["Prusa", "CORE One+ MMU3", 95, "prusa", "Tahmin"], ["Prusa", "MINI+", 80, "prusa", "Tahmin"], ["Prusa", "MK3.9S", 80, "prusa", "Tahmin"], ["Prusa", "MK3S+", 65, "prusa", "Test"], ["Prusa", "MK4", 80, "prusa", "Tahmin"], ["Prusa", "MK4S", 80, "prusa", "Üretici"], ["Prusa", "MK4S MMU3", 85, "prusa", "Tahmin"], ["Prusa", "XL+", 235, "buyuk", "Üretici (aktarım)"], ["Qidi", "Plus4", 245, "buyuk", "Test"], ["Qidi", "Q1 Pro", 180, "kapali", "Tahmin"], ["Qidi", "Q2", 180, "kapali", "Tahmin"], ["Qidi", "X-Max 3", 250, "buyuk", "Tahmin"], ["Qidi", "X-Plus 3", 220, "buyuk", "Tahmin"], ["Snapmaker", "J1s", 150, "kapali", "Tahmin"], ["Snapmaker", "U1", 150, "buyuk", "Tahmin"], ["Sovol", "SV06", 90, "acik_yatak", "Tahmin"], ["Sovol", "SV07", 97, "kapali", "Test"], ["Sovol", "SV08", 200, "buyuk", "Tahmin"]];
+var YZGEO={"acik_kafa":{"e":[[0,0,0,100,0,0,0,0],[100,0,0,100,90,0,0,0],[100,90,0,0,90,0,0,0],[0,90,0,0,0,0,0,0],[0,0,14,100,0,14,0,0],[100,0,14,100,90,14,0,0],[100,90,14,0,90,14,0,0],[0,90,14,0,0,14,0,0],[0,0,0,0,0,14,0,0],[100,0,0,100,0,14,0,0],[100,90,0,100,90,14,0,0],[0,90,0,0,90,14,0,0],[12,14,14,88,14,14,0,0],[88,14,14,88,78,14,0,0],[88,78,14,12,78,14,0,0],[12,78,14,12,14,14,0,0],[12,14,18,88,14,18,0,0],[88,14,18,88,78,18,0,0],[88,78,18,12,78,18,0,0],[12,78,18,12,14,18,0,0],[12,14,14,12,14,18,0,0],[88,14,14,88,14,18,0,0],[88,78,14,88,78,18,0,0],[12,78,14,12,78,18,0,0],[70,-5,14,94,-5,14,1,0],[94,-5,14,94,0,14,1,0],[94,0,14,70,0,14,1,0],[70,0,14,70,-5,14,1,0],[70,-5,30,94,-5,30,1,0],[94,-5,30,94,0,30,1,0],[94,0,30,70,0,30,1,0],[70,0,30,70,-5,30,1,0],[70,-5,14,70,-5,30,1,0],[94,-5,14,94,-5,30,1,0],[94,0,14,94,0,30,1,0],[70,0,14,70,0,30,1,0],[4,38,14,10,38,14,0,0],[10,38,14,10,46,14,0,0],[10,46,14,4,46,14,0,0],[4,46,14,4,38,14,0,0],[4,38,100,10,38,100,0,0],[10,38,100,10,46,100,0,0],[10,46,100,4,46,100,0,0],[4,46,100,4,38,100,0,0],[4,38,14,4,38,100,0,0],[10,38,14,10,38,100,0,0],[10,46,14,10,46,100,0,0],[4,46,14,4,46,100,0,0],[90,38,14,96,38,14,0,0],[96,38,14,96,46,14,0,0],[96,46,14,90,46,14,0,0],[90,46,14,90,38,14,0,0],[90,38,100,96,38,100,0,0],[96,38,100,96,46,100,0,0],[96,46,100,90,46,100,0,0],[90,46,100,90,38,100,0,0],[90,38,14,90,38,100,0,0],[96,38,14,96,38,100,0,0],[96,46,14,96,46,100,0,0],[90,46,14,90,46,100,0,0],[4,40,82,96,40,82,0,0],[96,40,82,96,48,82,0,0],[96,48,82,4,48,82,0,0],[4,48,82,4,40,82,0,0],[4,40,90,96,40,90,0,0],[96,40,90,96,48,90,0,0],[96,48,90,4,48,90,0,0],[4,48,90,4,40,90,0,0],[4,40,82,4,40,90,0,0],[96,40,82,96,40,90,0,0],[96,48,82,96,48,90,0,0],[4,48,82,4,48,90,0,0],[42,40,60,60,40,60,0,0],[60,40,60,60,52,60,0,0],[60,52,60,42,52,60,0,0],[42,52,60,42,40,60,0,0],[42,40,80,60,40,80,0,0],[60,40,80,60,52,80,0,0],[60,52,80,42,52,80,0,0],[42,52,80,42,40,80,0,0],[42,40,60,42,40,80,0,0],[60,40,60,60,40,80,0,0],[60,52,60,60,52,80,0,0],[42,52,60,42,52,80,0,0],[47,44,46,55,44,46,0,0],[55,44,46,55,50,46,0,0],[55,50,46,47,50,46,0,0],[47,50,46,47,44,46,0,0],[47,44,60,55,44,60,0,0],[55,44,60,55,50,60,0,0],[55,50,60,47,50,60,0,0],[47,50,60,47,44,60,0,0],[47,44,46,47,44,60,0,0],[55,44,46,55,44,60,0,0],[55,50,46,55,50,60,0,0],[47,50,46,47,50,60,0,0],[51,46,46,51,46,38,0,0],[96,40,98,118,40,98,0,1],[118,40,98,118,48,98,0,1],[118,48,98,96,48,98,0,1],[96,48,98,96,40,98,0,1],[96,40,106,118,40,106,0,1],[118,40,106,118,48,106,0,1],[118,48,106,96,48,106,0,1],[96,48,106,96,40,106,0,1],[96,40,98,96,40,106,0,1],[118,40,98,118,40,106,0,1],[118,48,98,118,48,106,0,1],[96,48,98,96,48,106,0,1],[108,51,92,108,51,94,0,1],[108,51,94,108,50,97,0,1],[108,50,97,108,49,99,0,1],[108,49,99,108,47,101,0,1],[108,47,101,108,45,102,0,1],[108,45,102,108,42,103,0,1],[108,42,103,108,40,103,0,1],[108,40,103,108,38,103,0,1],[108,38,103,108,35,102,0,1],[108,35,102,108,33,101,0,1],[108,33,101,108,31,99,0,1],[108,31,99,108,30,97,0,1],[108,30,97,108,29,94,0,1],[108,29,94,108,29,92,0,1],[108,29,92,108,29,90,0,1],[108,29,90,108,30,87,0,1],[108,30,87,108,31,85,0,1],[108,31,85,108,33,83,0,1],[108,33,83,108,35,82,0,1],[108,35,82,108,38,81,0,1],[108,38,81,108,40,81,0,1],[108,40,81,108,42,81,0,1],[108,42,81,108,45,82,0,1],[108,45,82,108,47,83,0,1],[108,47,83,108,49,85,0,1],[108,49,85,108,50,87,0,1],[108,50,87,108,51,90,0,1],[108,51,90,108,51,92,0,1],[112,51,92,112,51,94,0,1],[112,51,94,112,50,97,0,1],[112,50,97,112,49,99,0,1],[112,49,99,112,47,101,0,1],[112,47,101,112,45,102,0,1],[112,45,102,112,42,103,0,1],[112,42,103,112,40,103,0,1],[112,40,103,112,38,103,0,1],[112,38,103,112,35,102,0,1],[112,35,102,112,33,101,0,1],[112,33,101,112,31,99,0,1],[112,31,99,112,30,97,0,1],[112,30,97,112,29,94,0,1],[112,29,94,112,29,92,0,1],[112,29,92,112,29,90,0,1],[112,29,90,112,30,87,0,1],[112,30,87,112,31,85,0,1],[112,31,85,112,33,83,0,1],[112,33,83,112,35,82,0,1],[112,35,82,112,38,81,0,1],[112,38,81,112,40,81,0,1],[112,40,81,112,42,81,0,1],[112,42,81,112,45,82,0,1],[112,45,82,112,47,83,0,1],[112,47,83,112,49,85,0,1],[112,49,85,112,50,87,0,1],[112,50,87,112,51,90,0,1],[112,51,90,112,51,92,0,1],[108,51,92,112,51,92,0,1],[108,46,102,112,46,102,0,1],[108,34,102,112,34,102,0,1],[108,29,92,112,29,92,0,1],[108,34,82,112,34,82,0,1],[108,46,82,112,46,82,0,1],[108,46,86,70,46,84,1,1],[70,46,84,56,48,64,1,1]],"f":[[0,0,0,100,0,0,100,90,0,0,90,0,0,0],[0,0,14,100,0,14,100,90,14,0,90,14,0,0],[0,0,0,100,0,0,100,0,14,0,0,14,0,0],[100,90,0,0,90,0,0,90,14,100,90,14,0,0],[100,0,0,100,90,0,100,90,14,100,0,14,0,0],[0,0,0,0,90,0,0,90,14,0,0,14,0,0],[12,14,14,88,14,14,88,78,14,12,78,14,0,0],[12,14,18,88,14,18,88,78,18,12,78,18,0,0],[12,14,14,88,14,14,88,14,18,12,14,18,0,0],[88,78,14,12,78,14,12,78,18,88,78,18,0,0],[88,14,14,88,78,14,88,78,18,88,14,18,0,0],[12,14,14,12,78,14,12,78,18,12,14,18,0,0],[70,-5,14,94,-5,14,94,0,14,70,0,14,1,0],[70,-5,30,94,-5,30,94,0,30,70,0,30,1,0],[70,-5,14,94,-5,14,94,-5,30,70,-5,30,1,0],[94,0,14,70,0,14,70,0,30,94,0,30,1,0],[94,-5,14,94,0,14,94,0,30,94,-5,30,1,0],[70,-5,14,70,0,14,70,0,30,70,-5,30,1,0],[4,38,14,10,38,14,10,46,14,4,46,14,0,0],[4,38,100,10,38,100,10,46,100,4,46,100,0,0],[4,38,14,10,38,14,10,38,100,4,38,100,0,0],[10,46,14,4,46,14,4,46,100,10,46,100,0,0],[10,38,14,10,46,14,10,46,100,10,38,100,0,0],[4,38,14,4,46,14,4,46,100,4,38,100,0,0],[90,38,14,96,38,14,96,46,14,90,46,14,0,0],[90,38,100,96,38,100,96,46,100,90,46,100,0,0],[90,38,14,96,38,14,96,38,100,90,38,100,0,0],[96,46,14,90,46,14,90,46,100,96,46,100,0,0],[96,38,14,96,46,14,96,46,100,96,38,100,0,0],[90,38,14,90,46,14,90,46,100,90,38,100,0,0],[4,40,82,96,40,82,96,48,82,4,48,82,0,0],[4,40,90,96,40,90,96,48,90,4,48,90,0,0],[4,40,82,96,40,82,96,40,90,4,40,90,0,0],[96,48,82,4,48,82,4,48,90,96,48,90,0,0],[96,40,82,96,48,82,96,48,90,96,40,90,0,0],[4,40,82,4,48,82,4,48,90,4,40,90,0,0],[42,40,60,60,40,60,60,52,60,42,52,60,0,0],[42,40,80,60,40,80,60,52,80,42,52,80,0,0],[42,40,60,60,40,60,60,40,80,42,40,80,0,0],[60,52,60,42,52,60,42,52,80,60,52,80,0,0],[60,40,60,60,52,60,60,52,80,60,40,80,0,0],[42,40,60,42,52,60,42,52,80,42,40,80,0,0],[47,44,46,55,44,46,55,50,46,47,50,46,0,0],[47,44,60,55,44,60,55,50,60,47,50,60,0,0],[47,44,46,55,44,46,55,44,60,47,44,60,0,0],[55,50,46,47,50,46,47,50,60,55,50,60,0,0],[55,44,46,55,50,46,55,50,60,55,44,60,0,0],[47,44,46,47,50,46,47,50,60,47,44,60,0,0],[96,40,98,118,40,98,118,48,98,96,48,98,0,1],[96,40,106,118,40,106,118,48,106,96,48,106,0,1],[96,40,98,118,40,98,118,40,106,96,40,106,0,1],[118,48,98,96,48,98,96,48,106,118,48,106,0,1],[118,40,98,118,48,98,118,48,106,118,40,106,0,1],[96,40,98,96,48,98,96,48,106,96,40,106,0,1]]},"acik_yatak":{"e":[[0,0,0,100,0,0,0,0],[100,0,0,100,100,0,0,0],[100,100,0,0,100,0,0,0],[0,100,0,0,0,0,0,0],[0,0,6,100,0,6,0,0],[100,0,6,100,100,6,0,0],[100,100,6,0,100,6,0,0],[0,100,6,0,0,6,0,0],[0,0,0,0,0,6,0,0],[100,0,0,100,0,6,0,0],[100,100,0,100,100,6,0,0],[0,100,0,0,100,6,0,0],[4,44,6,10,44,6,0,0],[10,44,6,10,56,6,0,0],[10,56,6,4,56,6,0,0],[4,56,6,4,44,6,0,0],[4,44,110,10,44,110,0,0],[10,44,110,10,56,110,0,0],[10,56,110,4,56,110,0,0],[4,56,110,4,44,110,0,0],[4,44,6,4,44,110,0,0],[10,44,6,10,44,110,0,0],[10,56,6,10,56,110,0,0],[4,56,6,4,56,110,0,0],[90,44,6,96,44,6,0,0],[96,44,6,96,56,6,0,0],[96,56,6,90,56,6,0,0],[90,56,6,90,44,6,0,0],[90,44,110,96,44,110,0,0],[96,44,110,96,56,110,0,0],[96,56,110,90,56,110,0,0],[90,56,110,90,44,110,0,0],[90,44,6,90,44,110,0,0],[96,44,6,96,44,110,0,0],[96,56,6,96,56,110,0,0],[90,56,6,90,56,110,0,0],[4,44,96,96,44,96,0,0],[96,44,96,96,56,96,0,0],[96,56,96,4,56,96,0,0],[4,56,96,4,44,96,0,0],[4,44,104,96,44,104,0,0],[96,44,104,96,56,104,0,0],[96,56,104,4,56,104,0,0],[4,56,104,4,44,104,0,0],[4,44,96,4,44,104,0,0],[96,44,96,96,44,104,0,0],[96,56,96,96,56,104,0,0],[4,56,96,4,56,104,0,0],[42,46,72,58,46,72,0,0],[58,46,72,58,54,72,0,0],[58,54,72,42,54,72,0,0],[42,54,72,42,46,72,0,0],[42,46,94,58,46,94,0,0],[58,46,94,58,54,94,0,0],[58,54,94,42,54,94,0,0],[42,54,94,42,46,94,0,0],[42,46,72,42,46,94,0,0],[58,46,72,58,46,94,0,0],[58,54,72,58,54,94,0,0],[42,54,72,42,54,94,0,0],[50,50,72,50,50,64,0,0],[14,20,20,86,20,20,0,0],[86,20,20,86,84,20,0,0],[86,84,20,14,84,20,0,0],[14,84,20,14,20,20,0,0],[14,20,26,86,20,26,0,0],[86,20,26,86,84,26,0,0],[86,84,26,14,84,26,0,0],[14,84,26,14,20,26,0,0],[14,20,20,14,20,26,0,0],[86,20,20,86,20,26,0,0],[86,84,20,86,84,26,0,0],[14,84,20,14,84,26,0,0],[10,14,8,14,14,8,1,0],[14,14,8,14,90,8,1,0],[14,90,8,10,90,8,1,0],[10,90,8,10,14,8,1,0],[10,14,14,14,14,14,1,0],[14,14,14,14,90,14,1,0],[14,90,14,10,90,14,1,0],[10,90,14,10,14,14,1,0],[10,14,8,10,14,14,1,0],[14,14,8,14,14,14,1,0],[14,90,8,14,90,14,1,0],[10,90,8,10,90,14,1,0],[86,14,8,90,14,8,1,0],[90,14,8,90,90,8,1,0],[90,90,8,86,90,8,1,0],[86,90,8,86,14,8,1,0],[86,14,14,90,14,14,1,0],[90,14,14,90,90,14,1,0],[90,90,14,86,90,14,1,0],[86,90,14,86,14,14,1,0],[86,14,8,86,14,14,1,0],[90,14,8,90,14,14,1,0],[90,90,8,90,90,14,1,0],[86,90,8,86,90,14,1,0],[38,72,104,62,72,104,0,1],[62,72,104,62,80,104,0,1],[62,80,104,38,80,104,0,1],[38,80,104,38,72,104,0,1],[38,72,112,62,72,112,0,1],[62,72,112,62,80,112,0,1],[62,80,112,38,80,112,0,1],[38,80,112,38,72,112,0,1],[38,72,104,38,72,112,0,1],[62,72,104,62,72,112,0,1],[62,80,104,62,80,112,0,1],[38,80,104,38,80,112,0,1],[60,80,118,60,80,120,0,1],[60,80,120,59,80,122,0,1],[59,80,122,58,80,124,0,1],[58,80,124,56,80,126,0,1],[56,80,126,54,80,127,0,1],[54,80,127,52,80,128,0,1],[52,80,128,50,80,128,0,1],[50,80,128,48,80,128,0,1],[48,80,128,46,80,127,0,1],[46,80,127,44,80,126,0,1],[44,80,126,42,80,124,0,1],[42,80,124,41,80,122,0,1],[41,80,122,40,80,120,0,1],[40,80,120,40,80,118,0,1],[40,80,118,40,80,116,0,1],[40,80,116,41,80,114,0,1],[41,80,114,42,80,112,0,1],[42,80,112,44,80,110,0,1],[44,80,110,46,80,109,0,1],[46,80,109,48,80,108,0,1],[48,80,108,50,80,108,0,1],[50,80,108,52,80,108,0,1],[52,80,108,54,80,109,0,1],[54,80,109,56,80,110,0,1],[56,80,110,58,80,112,0,1],[58,80,112,59,80,114,0,1],[59,80,114,60,80,116,0,1],[60,80,116,60,80,118,0,1],[60,84,118,60,84,120,0,1],[60,84,120,59,84,122,0,1],[59,84,122,58,84,124,0,1],[58,84,124,56,84,126,0,1],[56,84,126,54,84,127,0,1],[54,84,127,52,84,128,0,1],[52,84,128,50,84,128,0,1],[50,84,128,48,84,128,0,1],[48,84,128,46,84,127,0,1],[46,84,127,44,84,126,0,1],[44,84,126,42,84,124,0,1],[42,84,124,41,84,122,0,1],[41,84,122,40,84,120,0,1],[40,84,120,40,84,118,0,1],[40,84,118,40,84,116,0,1],[40,84,116,41,84,114,0,1],[41,84,114,42,84,112,0,1],[42,84,112,44,84,110,0,1],[44,84,110,46,84,109,0,1],[46,84,109,48,84,108,0,1],[48,84,108,50,84,108,0,1],[50,84,108,52,84,108,0,1],[52,84,108,54,84,109,0,1],[54,84,109,56,84,110,0,1],[56,84,110,58,84,112,0,1],[58,84,112,59,84,114,0,1],[59,84,114,60,84,116,0,1],[60,84,116,60,84,118,0,1],[60,80,118,60,84,118,0,1],[55,80,127,55,84,127,0,1],[45,80,127,45,84,127,0,1],[40,80,118,40,84,118,0,1],[45,80,109,45,84,109,0,1],[55,80,109,55,84,109,0,1],[50,80,110,50,50,96,1,1]],"f":[[0,0,0,100,0,0,100,100,0,0,100,0,0,0],[0,0,6,100,0,6,100,100,6,0,100,6,0,0],[0,0,0,100,0,0,100,0,6,0,0,6,0,0],[100,100,0,0,100,0,0,100,6,100,100,6,0,0],[100,0,0,100,100,0,100,100,6,100,0,6,0,0],[0,0,0,0,100,0,0,100,6,0,0,6,0,0],[4,44,6,10,44,6,10,56,6,4,56,6,0,0],[4,44,110,10,44,110,10,56,110,4,56,110,0,0],[4,44,6,10,44,6,10,44,110,4,44,110,0,0],[10,56,6,4,56,6,4,56,110,10,56,110,0,0],[10,44,6,10,56,6,10,56,110,10,44,110,0,0],[4,44,6,4,56,6,4,56,110,4,44,110,0,0],[90,44,6,96,44,6,96,56,6,90,56,6,0,0],[90,44,110,96,44,110,96,56,110,90,56,110,0,0],[90,44,6,96,44,6,96,44,110,90,44,110,0,0],[96,56,6,90,56,6,90,56,110,96,56,110,0,0],[96,44,6,96,56,6,96,56,110,96,44,110,0,0],[90,44,6,90,56,6,90,56,110,90,44,110,0,0],[4,44,96,96,44,96,96,56,96,4,56,96,0,0],[4,44,104,96,44,104,96,56,104,4,56,104,0,0],[4,44,96,96,44,96,96,44,104,4,44,104,0,0],[96,56,96,4,56,96,4,56,104,96,56,104,0,0],[96,44,96,96,56,96,96,56,104,96,44,104,0,0],[4,44,96,4,56,96,4,56,104,4,44,104,0,0],[42,46,72,58,46,72,58,54,72,42,54,72,0,0],[42,46,94,58,46,94,58,54,94,42,54,94,0,0],[42,46,72,58,46,72,58,46,94,42,46,94,0,0],[58,54,72,42,54,72,42,54,94,58,54,94,0,0],[58,46,72,58,54,72,58,54,94,58,46,94,0,0],[42,46,72,42,54,72,42,54,94,42,46,94,0,0],[14,20,20,86,20,20,86,84,20,14,84,20,0,0],[14,20,26,86,20,26,86,84,26,14,84,26,0,0],[14,20,20,86,20,20,86,20,26,14,20,26,0,0],[86,84,20,14,84,20,14,84,26,86,84,26,0,0],[86,20,20,86,84,20,86,84,26,86,20,26,0,0],[14,20,20,14,84,20,14,84,26,14,20,26,0,0],[10,14,8,14,14,8,14,90,8,10,90,8,1,0],[10,14,14,14,14,14,14,90,14,10,90,14,1,0],[10,14,8,14,14,8,14,14,14,10,14,14,1,0],[14,90,8,10,90,8,10,90,14,14,90,14,1,0],[14,14,8,14,90,8,14,90,14,14,14,14,1,0],[10,14,8,10,90,8,10,90,14,10,14,14,1,0],[86,14,8,90,14,8,90,90,8,86,90,8,1,0],[86,14,14,90,14,14,90,90,14,86,90,14,1,0],[86,14,8,90,14,8,90,14,14,86,14,14,1,0],[90,90,8,86,90,8,86,90,14,90,90,14,1,0],[90,14,8,90,90,8,90,90,14,90,14,14,1,0],[86,14,8,86,90,8,86,90,14,86,14,14,1,0],[38,72,104,62,72,104,62,80,104,38,80,104,0,1],[38,72,112,62,72,112,62,80,112,38,80,112,0,1],[38,72,104,62,72,104,62,72,112,38,72,112,0,1],[62,80,104,38,80,104,38,80,112,62,80,112,0,1],[62,72,104,62,80,104,62,80,112,62,72,112,0,1],[38,72,104,38,80,104,38,80,112,38,72,112,0,1]]},"kapali":{"e":[[0,0,0,100,0,0,0,0],[100,0,0,100,100,0,0,0],[100,100,0,0,100,0,0,0],[0,100,0,0,0,0,0,0],[0,0,6,100,0,6,0,0],[100,0,6,100,100,6,0,0],[100,100,6,0,100,6,0,0],[0,100,6,0,0,6,0,0],[0,0,0,0,0,6,0,0],[100,0,0,100,0,6,0,0],[100,100,0,100,100,6,0,0],[0,100,0,0,100,6,0,0],[0,0,96,100,0,96,1,0],[100,0,96,100,100,96,1,0],[100,100,96,0,100,96,1,0],[0,100,96,0,0,96,1,0],[0,0,102,100,0,102,1,0],[100,0,102,100,100,102,1,0],[100,100,102,0,100,102,1,0],[0,100,102,0,0,102,1,0],[0,0,96,0,0,102,1,0],[100,0,96,100,0,102,1,0],[100,100,96,100,100,102,1,0],[0,100,96,0,100,102,1,0],[0,0,6,4,0,6,0,0],[4,0,6,4,4,6,0,0],[4,4,6,0,4,6,0,0],[0,4,6,0,0,6,0,0],[0,0,96,4,0,96,0,0],[4,0,96,4,4,96,0,0],[4,4,96,0,4,96,0,0],[0,4,96,0,0,96,0,0],[0,0,6,0,0,96,0,0],[4,0,6,4,0,96,0,0],[4,4,6,4,4,96,0,0],[0,4,6,0,4,96,0,0],[0,96,6,4,96,6,0,0],[4,96,6,4,100,6,0,0],[4,100,6,0,100,6,0,0],[0,100,6,0,96,6,0,0],[0,96,96,4,96,96,0,0],[4,96,96,4,100,96,0,0],[4,100,96,0,100,96,0,0],[0,100,96,0,96,96,0,0],[0,96,6,0,96,96,0,0],[4,96,6,4,96,96,0,0],[4,100,6,4,100,96,0,0],[0,100,6,0,100,96,0,0],[96,0,6,100,0,6,0,0],[100,0,6,100,4,6,0,0],[100,4,6,96,4,6,0,0],[96,4,6,96,0,6,0,0],[96,0,96,100,0,96,0,0],[100,0,96,100,4,96,0,0],[100,4,96,96,4,96,0,0],[96,4,96,96,0,96,0,0],[96,0,6,96,0,96,0,0],[100,0,6,100,0,96,0,0],[100,4,6,100,4,96,0,0],[96,4,6,96,4,96,0,0],[96,96,6,100,96,6,0,0],[100,96,6,100,100,6,0,0],[100,100,6,96,100,6,0,0],[96,100,6,96,96,6,0,0],[96,96,96,100,96,96,0,0],[100,96,96,100,100,96,0,0],[100,100,96,96,100,96,0,0],[96,100,96,96,96,96,0,0],[96,96,6,96,96,96,0,0],[100,96,6,100,96,96,0,0],[100,100,6,100,100,96,0,0],[96,100,6,96,100,96,0,0],[14,18,10,86,18,10,0,0],[86,18,10,86,82,10,0,0],[86,82,10,14,82,10,0,0],[14,82,10,14,18,10,0,0],[14,18,18,86,18,18,0,0],[86,18,18,86,82,18,0,0],[86,82,18,14,82,18,0,0],[14,82,18,14,18,18,0,0],[14,18,10,14,18,18,0,0],[86,18,10,86,18,18,0,0],[86,82,10,86,82,18,0,0],[14,82,10,14,82,18,0,0],[0,44,78,100,44,78,0,0],[100,44,78,100,52,78,0,0],[100,52,78,0,52,78,0,0],[0,52,78,0,44,78,0,0],[0,44,86,100,44,86,0,0],[100,44,86,100,52,86,0,0],[100,52,86,0,52,86,0,0],[0,52,86,0,44,86,0,0],[0,44,78,0,44,86,0,0],[100,44,78,100,44,86,0,0],[100,52,78,100,52,86,0,0],[0,52,78,0,52,86,0,0],[42,46,58,58,46,58,0,0],[58,46,58,58,54,58,0,0],[58,54,58,42,54,58,0,0],[42,54,58,42,46,58,0,0],[42,46,76,58,46,76,0,0],[58,46,76,58,54,76,0,0],[58,54,76,42,54,76,0,0],[42,54,76,42,46,76,0,0],[42,46,58,42,46,76,0,0],[58,46,58,58,46,76,0,0],[58,54,58,58,54,76,0,0],[42,54,58,42,54,76,0,0],[50,50,58,50,50,50,0,0],[10,-1,12,90,-1,12,1,0],[90,-1,12,90,1,12,1,0],[90,1,12,10,1,12,1,0],[10,1,12,10,-1,12,1,0],[10,-1,90,90,-1,90,1,0],[90,-1,90,90,1,90,1,0],[90,1,90,10,1,90,1,0],[10,1,90,10,-1,90,1,0],[10,-1,12,10,-1,90,1,0],[90,-1,12,90,-1,90,1,0],[90,1,12,90,1,90,1,0],[10,1,12,10,1,90,1,0],[72,-6,8,94,-6,8,1,0],[94,-6,8,94,-1,8,1,0],[94,-1,8,72,-1,8,1,0],[72,-1,8,72,-6,8,1,0],[72,-6,24,94,-6,24,1,0],[94,-6,24,94,-1,24,1,0],[94,-1,24,72,-1,24,1,0],[72,-1,24,72,-6,24,1,0],[72,-6,8,72,-6,24,1,0],[94,-6,8,94,-6,24,1,0],[94,-1,8,94,-1,24,1,0],[72,-1,8,72,-1,24,1,0],[88,88,96,50,50,76,1,1]],"f":[[0,0,0,100,0,0,100,100,0,0,100,0,0,0],[0,0,6,100,0,6,100,100,6,0,100,6,0,0],[0,0,0,100,0,0,100,0,6,0,0,6,0,0],[100,100,0,0,100,0,0,100,6,100,100,6,0,0],[100,0,0,100,100,0,100,100,6,100,0,6,0,0],[0,0,0,0,100,0,0,100,6,0,0,6,0,0],[0,0,96,100,0,96,100,100,96,0,100,96,1,0],[0,0,102,100,0,102,100,100,102,0,100,102,1,0],[0,0,96,100,0,96,100,0,102,0,0,102,1,0],[100,100,96,0,100,96,0,100,102,100,100,102,1,0],[100,0,96,100,100,96,100,100,102,100,0,102,1,0],[0,0,96,0,100,96,0,100,102,0,0,102,1,0],[0,0,6,4,0,6,4,4,6,0,4,6,0,0],[0,0,96,4,0,96,4,4,96,0,4,96,0,0],[0,0,6,4,0,6,4,0,96,0,0,96,0,0],[4,4,6,0,4,6,0,4,96,4,4,96,0,0],[4,0,6,4,4,6,4,4,96,4,0,96,0,0],[0,0,6,0,4,6,0,4,96,0,0,96,0,0],[0,96,6,4,96,6,4,100,6,0,100,6,0,0],[0,96,96,4,96,96,4,100,96,0,100,96,0,0],[0,96,6,4,96,6,4,96,96,0,96,96,0,0],[4,100,6,0,100,6,0,100,96,4,100,96,0,0],[4,96,6,4,100,6,4,100,96,4,96,96,0,0],[0,96,6,0,100,6,0,100,96,0,96,96,0,0],[96,0,6,100,0,6,100,4,6,96,4,6,0,0],[96,0,96,100,0,96,100,4,96,96,4,96,0,0],[96,0,6,100,0,6,100,0,96,96,0,96,0,0],[100,4,6,96,4,6,96,4,96,100,4,96,0,0],[100,0,6,100,4,6,100,4,96,100,0,96,0,0],[96,0,6,96,4,6,96,4,96,96,0,96,0,0],[96,96,6,100,96,6,100,100,6,96,100,6,0,0],[96,96,96,100,96,96,100,100,96,96,100,96,0,0],[96,96,6,100,96,6,100,96,96,96,96,96,0,0],[100,100,6,96,100,6,96,100,96,100,100,96,0,0],[100,96,6,100,100,6,100,100,96,100,96,96,0,0],[96,96,6,96,100,6,96,100,96,96,96,96,0,0],[14,18,10,86,18,10,86,82,10,14,82,10,0,0],[14,18,18,86,18,18,86,82,18,14,82,18,0,0],[14,18,10,86,18,10,86,18,18,14,18,18,0,0],[86,82,10,14,82,10,14,82,18,86,82,18,0,0],[86,18,10,86,82,10,86,82,18,86,18,18,0,0],[14,18,10,14,82,10,14,82,18,14,18,18,0,0],[0,44,78,100,44,78,100,52,78,0,52,78,0,0],[0,44,86,100,44,86,100,52,86,0,52,86,0,0],[0,44,78,100,44,78,100,44,86,0,44,86,0,0],[100,52,78,0,52,78,0,52,86,100,52,86,0,0],[100,44,78,100,52,78,100,52,86,100,44,86,0,0],[0,44,78,0,52,78,0,52,86,0,44,86,0,0],[42,46,58,58,46,58,58,54,58,42,54,58,0,0],[42,46,76,58,46,76,58,54,76,42,54,76,0,0],[42,46,58,58,46,58,58,46,76,42,46,76,0,0],[58,54,58,42,54,58,42,54,76,58,54,76,0,0],[58,46,58,58,54,58,58,54,76,58,46,76,0,0],[42,46,58,42,54,58,42,54,76,42,46,76,0,0],[10,-1,12,90,-1,12,90,1,12,10,1,12,1,0],[10,-1,90,90,-1,90,90,1,90,10,1,90,1,0],[10,-1,12,90,-1,12,90,-1,90,10,-1,90,1,0],[90,1,12,10,1,12,10,1,90,90,1,90,1,0],[90,-1,12,90,1,12,90,1,90,90,-1,90,1,0],[10,-1,12,10,1,12,10,1,90,10,-1,90,1,0],[72,-6,8,94,-6,8,94,-1,8,72,-1,8,1,0],[72,-6,24,94,-6,24,94,-1,24,72,-1,24,1,0],[72,-6,8,94,-6,8,94,-6,24,72,-6,24,1,0],[94,-1,8,72,-1,8,72,-1,24,94,-1,24,1,0],[94,-6,8,94,-1,8,94,-1,24,94,-6,24,1,0],[72,-6,8,72,-1,8,72,-1,24,72,-6,24,1,0]]},"buyuk":{"e":[[0,0,0,110,0,0,0,0],[110,0,0,110,100,0,0,0],[110,100,0,0,100,0,0,0],[0,100,0,0,0,0,0,0],[0,0,8,110,0,8,0,0],[110,0,8,110,100,8,0,0],[110,100,8,0,100,8,0,0],[0,100,8,0,0,8,0,0],[0,0,0,0,0,8,0,0],[110,0,0,110,0,8,0,0],[110,100,0,110,100,8,0,0],[0,100,0,0,100,8,0,0],[0,0,120,110,0,120,1,0],[110,0,120,110,100,120,1,0],[110,100,120,0,100,120,1,0],[0,100,120,0,0,120,1,0],[0,0,128,110,0,128,1,0],[110,0,128,110,100,128,1,0],[110,100,128,0,100,128,1,0],[0,100,128,0,0,128,1,0],[0,0,120,0,0,128,1,0],[110,0,120,110,0,128,1,0],[110,100,120,110,100,128,1,0],[0,100,120,0,100,128,1,0],[0,0,8,4,0,8,0,0],[4,0,8,4,4,8,0,0],[4,4,8,0,4,8,0,0],[0,4,8,0,0,8,0,0],[0,0,120,4,0,120,0,0],[4,0,120,4,4,120,0,0],[4,4,120,0,4,120,0,0],[0,4,120,0,0,120,0,0],[0,0,8,0,0,120,0,0],[4,0,8,4,0,120,0,0],[4,4,8,4,4,120,0,0],[0,4,8,0,4,120,0,0],[0,96,8,4,96,8,0,0],[4,96,8,4,100,8,0,0],[4,100,8,0,100,8,0,0],[0,100,8,0,96,8,0,0],[0,96,120,4,96,120,0,0],[4,96,120,4,100,120,0,0],[4,100,120,0,100,120,0,0],[0,100,120,0,96,120,0,0],[0,96,8,0,96,120,0,0],[4,96,8,4,96,120,0,0],[4,100,8,4,100,120,0,0],[0,100,8,0,100,120,0,0],[106,0,8,110,0,8,0,0],[110,0,8,110,4,8,0,0],[110,4,8,106,4,8,0,0],[106,4,8,106,0,8,0,0],[106,0,120,110,0,120,0,0],[110,0,120,110,4,120,0,0],[110,4,120,106,4,120,0,0],[106,4,120,106,0,120,0,0],[106,0,8,106,0,120,0,0],[110,0,8,110,0,120,0,0],[110,4,8,110,4,120,0,0],[106,4,8,106,4,120,0,0],[106,96,8,110,96,8,0,0],[110,96,8,110,100,8,0,0],[110,100,8,106,100,8,0,0],[106,100,8,106,96,8,0,0],[106,96,120,110,96,120,0,0],[110,96,120,110,100,120,0,0],[110,100,120,106,100,120,0,0],[106,100,120,106,96,120,0,0],[106,96,8,106,96,120,0,0],[110,96,8,110,96,120,0,0],[110,100,8,110,100,120,0,0],[106,100,8,106,100,120,0,0],[12,18,12,98,18,12,0,0],[98,18,12,98,88,12,0,0],[98,88,12,12,88,12,0,0],[12,88,12,12,18,12,0,0],[12,18,20,98,18,20,0,0],[98,18,20,98,88,20,0,0],[98,88,20,12,88,20,0,0],[12,88,20,12,18,20,0,0],[12,18,12,12,18,20,0,0],[98,18,12,98,18,20,0,0],[98,88,12,98,88,20,0,0],[12,88,12,12,88,20,0,0],[0,40,92,110,40,92,0,0],[110,40,92,110,48,92,0,0],[110,48,92,0,48,92,0,0],[0,48,92,0,40,92,0,0],[0,40,100,110,40,100,0,0],[110,40,100,110,48,100,0,0],[110,48,100,0,48,100,0,0],[0,48,100,0,40,100,0,0],[0,40,92,0,40,100,0,0],[110,40,92,110,40,100,0,0],[110,48,92,110,48,100,0,0],[0,48,92,0,48,100,0,0],[28,42,72,40,42,72,0,0],[40,42,72,40,52,72,0,0],[40,52,72,28,52,72,0,0],[28,52,72,28,42,72,0,0],[28,42,88,40,42,88,0,0],[40,42,88,40,52,88,0,0],[40,52,88,28,52,88,0,0],[28,52,88,28,42,88,0,0],[28,42,72,28,42,88,0,0],[40,42,72,40,42,88,0,0],[40,52,72,40,52,88,0,0],[28,52,72,28,52,88,0,0],[70,42,72,82,42,72,0,0],[82,42,72,82,52,72,0,0],[82,52,72,70,52,72,0,0],[70,52,72,70,42,72,0,0],[70,42,88,82,42,88,0,0],[82,42,88,82,52,88,0,0],[82,52,88,70,52,88,0,0],[70,52,88,70,42,88,0,0],[70,42,72,70,42,88,0,0],[82,42,72,82,42,88,0,0],[82,52,72,82,52,88,0,0],[70,52,72,70,52,88,0,0],[34,46,72,34,46,64,0,0],[76,46,72,76,46,64,0,0],[10,-1,12,100,-1,12,1,0],[100,-1,12,100,1,12,1,0],[100,1,12,10,1,12,1,0],[10,1,12,10,-1,12,1,0],[10,-1,112,100,-1,112,1,0],[100,-1,112,100,1,112,1,0],[100,1,112,10,1,112,1,0],[10,1,112,10,-1,112,1,0],[10,-1,12,10,-1,112,1,0],[100,-1,12,100,-1,112,1,0],[100,1,12,100,1,112,1,0],[10,1,12,10,1,112,1,0],[84,-6,10,108,-6,10,1,0],[108,-6,10,108,-1,10,1,0],[108,-1,10,84,-1,10,1,0],[84,-1,10,84,-6,10,1,0],[84,-6,32,108,-6,32,1,0],[108,-6,32,108,-1,32,1,0],[108,-1,32,84,-1,32,1,0],[84,-1,32,84,-6,32,1,0],[84,-6,10,84,-6,32,1,0],[108,-6,10,108,-6,32,1,0],[108,-1,10,108,-1,32,1,0],[84,-1,10,84,-1,32,1,0],[-14,20,30,-12,20,30,0,1],[-12,20,30,-12,80,30,0,1],[-12,80,30,-14,80,30,0,1],[-14,80,30,-14,20,30,0,1],[-14,20,32,-12,20,32,0,1],[-12,20,32,-12,80,32,0,1],[-12,80,32,-14,80,32,0,1],[-14,80,32,-14,20,32,0,1],[-14,20,30,-14,20,32,0,1],[-12,20,30,-12,20,32,0,1],[-12,80,30,-12,80,32,0,1],[-14,80,30,-14,80,32,0,1],[-18,62,48,-18,62,51,0,1],[-18,62,51,-18,61,53,0,1],[-18,61,53,-18,59,55,0,1],[-18,59,55,-18,57,57,0,1],[-18,57,57,-18,55,59,0,1],[-18,55,59,-18,53,60,0,1],[-18,53,60,-18,50,60,0,1],[-18,50,60,-18,47,60,0,1],[-18,47,60,-18,45,59,0,1],[-18,45,59,-18,43,57,0,1],[-18,43,57,-18,41,55,0,1],[-18,41,55,-18,39,53,0,1],[-18,39,53,-18,38,51,0,1],[-18,38,51,-18,38,48,0,1],[-18,38,48,-18,38,45,0,1],[-18,38,45,-18,39,43,0,1],[-18,39,43,-18,41,41,0,1],[-18,41,41,-18,43,39,0,1],[-18,43,39,-18,45,37,0,1],[-18,45,37,-18,47,36,0,1],[-18,47,36,-18,50,36,0,1],[-18,50,36,-18,53,36,0,1],[-18,53,36,-18,55,37,0,1],[-18,55,37,-18,57,39,0,1],[-18,57,39,-18,59,41,0,1],[-18,59,41,-18,61,43,0,1],[-18,61,43,-18,62,45,0,1],[-18,62,45,-18,62,48,0,1],[-12,62,48,-12,62,51,0,1],[-12,62,51,-12,61,53,0,1],[-12,61,53,-12,59,55,0,1],[-12,59,55,-12,57,57,0,1],[-12,57,57,-12,55,59,0,1],[-12,55,59,-12,53,60,0,1],[-12,53,60,-12,50,60,0,1],[-12,50,60,-12,47,60,0,1],[-12,47,60,-12,45,59,0,1],[-12,45,59,-12,43,57,0,1],[-12,43,57,-12,41,55,0,1],[-12,41,55,-12,39,53,0,1],[-12,39,53,-12,38,51,0,1],[-12,38,51,-12,38,48,0,1],[-12,38,48,-12,38,45,0,1],[-12,38,45,-12,39,43,0,1],[-12,39,43,-12,41,41,0,1],[-12,41,41,-12,43,39,0,1],[-12,43,39,-12,45,37,0,1],[-12,45,37,-12,47,36,0,1],[-12,47,36,-12,50,36,0,1],[-12,50,36,-12,53,36,0,1],[-12,53,36,-12,55,37,0,1],[-12,55,37,-12,57,39,0,1],[-12,57,39,-12,59,41,0,1],[-12,59,41,-12,61,43,0,1],[-12,61,43,-12,62,45,0,1],[-12,62,45,-12,62,48,0,1],[-18,62,48,-12,62,48,0,1],[-18,56,58,-12,56,58,0,1],[-18,44,58,-12,44,58,0,1],[-18,38,48,-12,38,48,0,1],[-18,44,38,-12,44,38,0,1],[-18,56,38,-12,56,38,0,1]],"f":[[0,0,0,110,0,0,110,100,0,0,100,0,0,0],[0,0,8,110,0,8,110,100,8,0,100,8,0,0],[0,0,0,110,0,0,110,0,8,0,0,8,0,0],[110,100,0,0,100,0,0,100,8,110,100,8,0,0],[110,0,0,110,100,0,110,100,8,110,0,8,0,0],[0,0,0,0,100,0,0,100,8,0,0,8,0,0],[0,0,120,110,0,120,110,100,120,0,100,120,1,0],[0,0,128,110,0,128,110,100,128,0,100,128,1,0],[0,0,120,110,0,120,110,0,128,0,0,128,1,0],[110,100,120,0,100,120,0,100,128,110,100,128,1,0],[110,0,120,110,100,120,110,100,128,110,0,128,1,0],[0,0,120,0,100,120,0,100,128,0,0,128,1,0],[0,0,8,4,0,8,4,4,8,0,4,8,0,0],[0,0,120,4,0,120,4,4,120,0,4,120,0,0],[0,0,8,4,0,8,4,0,120,0,0,120,0,0],[4,4,8,0,4,8,0,4,120,4,4,120,0,0],[4,0,8,4,4,8,4,4,120,4,0,120,0,0],[0,0,8,0,4,8,0,4,120,0,0,120,0,0],[0,96,8,4,96,8,4,100,8,0,100,8,0,0],[0,96,120,4,96,120,4,100,120,0,100,120,0,0],[0,96,8,4,96,8,4,96,120,0,96,120,0,0],[4,100,8,0,100,8,0,100,120,4,100,120,0,0],[4,96,8,4,100,8,4,100,120,4,96,120,0,0],[0,96,8,0,100,8,0,100,120,0,96,120,0,0],[106,0,8,110,0,8,110,4,8,106,4,8,0,0],[106,0,120,110,0,120,110,4,120,106,4,120,0,0],[106,0,8,110,0,8,110,0,120,106,0,120,0,0],[110,4,8,106,4,8,106,4,120,110,4,120,0,0],[110,0,8,110,4,8,110,4,120,110,0,120,0,0],[106,0,8,106,4,8,106,4,120,106,0,120,0,0],[106,96,8,110,96,8,110,100,8,106,100,8,0,0],[106,96,120,110,96,120,110,100,120,106,100,120,0,0],[106,96,8,110,96,8,110,96,120,106,96,120,0,0],[110,100,8,106,100,8,106,100,120,110,100,120,0,0],[110,96,8,110,100,8,110,100,120,110,96,120,0,0],[106,96,8,106,100,8,106,100,120,106,96,120,0,0],[12,18,12,98,18,12,98,88,12,12,88,12,0,0],[12,18,20,98,18,20,98,88,20,12,88,20,0,0],[12,18,12,98,18,12,98,18,20,12,18,20,0,0],[98,88,12,12,88,12,12,88,20,98,88,20,0,0],[98,18,12,98,88,12,98,88,20,98,18,20,0,0],[12,18,12,12,88,12,12,88,20,12,18,20,0,0],[0,40,92,110,40,92,110,48,92,0,48,92,0,0],[0,40,100,110,40,100,110,48,100,0,48,100,0,0],[0,40,92,110,40,92,110,40,100,0,40,100,0,0],[110,48,92,0,48,92,0,48,100,110,48,100,0,0],[110,40,92,110,48,92,110,48,100,110,40,100,0,0],[0,40,92,0,48,92,0,48,100,0,40,100,0,0],[28,42,72,40,42,72,40,52,72,28,52,72,0,0],[28,42,88,40,42,88,40,52,88,28,52,88,0,0],[28,42,72,40,42,72,40,42,88,28,42,88,0,0],[40,52,72,28,52,72,28,52,88,40,52,88,0,0],[40,42,72,40,52,72,40,52,88,40,42,88,0,0],[28,42,72,28,52,72,28,52,88,28,42,88,0,0],[70,42,72,82,42,72,82,52,72,70,52,72,0,0],[70,42,88,82,42,88,82,52,88,70,52,88,0,0],[70,42,72,82,42,72,82,42,88,70,42,88,0,0],[82,52,72,70,52,72,70,52,88,82,52,88,0,0],[82,42,72,82,52,72,82,52,88,82,42,88,0,0],[70,42,72,70,52,72,70,52,88,70,42,88,0,0],[10,-1,12,100,-1,12,100,1,12,10,1,12,1,0],[10,-1,112,100,-1,112,100,1,112,10,1,112,1,0],[10,-1,12,100,-1,12,100,-1,112,10,-1,112,1,0],[100,1,12,10,1,12,10,1,112,100,1,112,1,0],[100,-1,12,100,1,12,100,1,112,100,-1,112,1,0],[10,-1,12,10,1,12,10,1,112,10,-1,112,1,0],[84,-6,10,108,-6,10,108,-1,10,84,-1,10,1,0],[84,-6,32,108,-6,32,108,-1,32,84,-1,32,1,0],[84,-6,10,108,-6,10,108,-6,32,84,-6,32,1,0],[108,-1,10,84,-1,10,84,-1,32,108,-1,32,1,0],[108,-6,10,108,-1,10,108,-1,32,108,-6,32,1,0],[84,-6,10,84,-1,10,84,-1,32,84,-6,32,1,0],[-14,20,30,-12,20,30,-12,80,30,-14,80,30,0,1],[-14,20,32,-12,20,32,-12,80,32,-14,80,32,0,1],[-14,20,30,-12,20,30,-12,20,32,-14,20,32,0,1],[-12,80,30,-14,80,30,-14,80,32,-12,80,32,0,1],[-12,20,30,-12,80,30,-12,80,32,-12,20,32,0,1],[-14,20,30,-14,80,30,-14,80,32,-14,20,32,0,1]]},"prusa":{"e":[[0,0,0,100,0,0,0,0],[100,0,0,100,100,0,0,0],[100,100,0,0,100,0,0,0],[0,100,0,0,0,0,0,0],[0,0,6,100,0,6,0,0],[100,0,6,100,100,6,0,0],[100,100,6,0,100,6,0,0],[0,100,6,0,0,6,0,0],[0,0,0,0,0,6,0,0],[100,0,0,100,0,6,0,0],[100,100,0,100,100,6,0,0],[0,100,0,0,100,6,0,0],[0,0,6,5,0,6,1,0],[5,0,6,5,100,6,1,0],[5,100,6,0,100,6,1,0],[0,100,6,0,0,6,1,0],[0,0,110,5,0,110,1,0],[5,0,110,5,100,110,1,0],[5,100,110,0,100,110,1,0],[0,100,110,0,0,110,1,0],[0,0,6,0,0,110,1,0],[5,0,6,5,0,110,1,0],[5,100,6,5,100,110,1,0],[0,100,6,0,100,110,1,0],[95,0,6,100,0,6,1,0],[100,0,6,100,100,6,1,0],[100,100,6,95,100,6,1,0],[95,100,6,95,0,6,1,0],[95,0,110,100,0,110,1,0],[100,0,110,100,100,110,1,0],[100,100,110,95,100,110,1,0],[95,100,110,95,0,110,1,0],[95,0,6,95,0,110,1,0],[100,0,6,100,0,110,1,0],[100,100,6,100,100,110,1,0],[95,100,6,95,100,110,1,0],[0,0,104,100,0,104,1,0],[100,0,104,100,100,104,1,0],[100,100,104,0,100,104,1,0],[0,100,104,0,0,104,1,0],[0,0,110,100,0,110,1,0],[100,0,110,100,100,110,1,0],[100,100,110,0,100,110,1,0],[0,100,110,0,0,110,1,0],[0,0,104,0,0,110,1,0],[100,0,104,100,0,110,1,0],[100,100,104,100,100,110,1,0],[0,100,104,0,100,110,1,0],[12,22,14,88,22,14,0,0],[88,22,14,88,88,14,0,0],[88,88,14,12,88,14,0,0],[12,88,14,12,22,14,0,0],[12,22,18,88,22,18,0,0],[88,22,18,88,88,18,0,0],[88,88,18,12,88,18,0,0],[12,88,18,12,22,18,0,0],[12,22,14,12,22,18,0,0],[88,22,14,88,22,18,0,0],[88,88,14,88,88,18,0,0],[12,88,14,12,88,18,0,0],[5,46,80,95,46,80,0,0],[95,46,80,95,54,80,0,0],[95,54,80,5,54,80,0,0],[5,54,80,5,46,80,0,0],[5,46,88,95,46,88,0,0],[95,46,88,95,54,88,0,0],[95,54,88,5,54,88,0,0],[5,54,88,5,46,88,0,0],[5,46,80,5,46,88,0,0],[95,46,80,95,46,88,0,0],[95,54,80,95,54,88,0,0],[5,54,80,5,54,88,0,0],[42,48,60,58,48,60,0,0],[58,48,60,58,58,60,0,0],[58,58,60,42,58,60,0,0],[42,58,60,42,48,60,0,0],[42,48,80,58,48,80,0,0],[58,48,80,58,58,80,0,0],[58,58,80,42,58,80,0,0],[42,58,80,42,48,80,0,0],[42,48,60,42,48,80,0,0],[58,48,60,58,48,80,0,0],[58,58,60,58,58,80,0,0],[42,58,60,42,58,80,0,0],[50,53,60,50,53,52,0,0],[72,-5,20,94,-5,20,1,0],[94,-5,20,94,0,20,1,0],[94,0,20,72,0,20,1,0],[72,0,20,72,-5,20,1,0],[72,-5,40,94,-5,40,1,0],[94,-5,40,94,0,40,1,0],[94,0,40,72,0,40,1,0],[72,0,40,72,-5,40,1,0],[72,-5,20,72,-5,40,1,0],[94,-5,20,94,-5,40,1,0],[94,0,20,94,0,40,1,0],[72,0,20,72,0,40,1,0],[20,90,110,80,90,110,0,1],[80,90,110,80,96,110,0,1],[80,96,110,20,96,110,0,1],[20,96,110,20,90,110,0,1],[20,90,116,80,90,116,0,1],[80,90,116,80,96,116,0,1],[80,96,116,20,96,116,0,1],[20,96,116,20,90,116,0,1],[20,90,110,20,90,116,0,1],[80,90,110,80,90,116,0,1],[80,96,110,80,96,116,0,1],[20,96,110,20,96,116,0,1],[62,96,124,62,96,127,0,1],[62,96,127,61,96,129,0,1],[61,96,129,59,96,131,0,1],[59,96,131,57,96,133,0,1],[57,96,133,55,96,135,0,1],[55,96,135,53,96,136,0,1],[53,96,136,50,96,136,0,1],[50,96,136,47,96,136,0,1],[47,96,136,45,96,135,0,1],[45,96,135,43,96,133,0,1],[43,96,133,41,96,131,0,1],[41,96,131,39,96,129,0,1],[39,96,129,38,96,127,0,1],[38,96,127,38,96,124,0,1],[38,96,124,38,96,121,0,1],[38,96,121,39,96,119,0,1],[39,96,119,41,96,117,0,1],[41,96,117,43,96,115,0,1],[43,96,115,45,96,113,0,1],[45,96,113,47,96,112,0,1],[47,96,112,50,96,112,0,1],[50,96,112,53,96,112,0,1],[53,96,112,55,96,113,0,1],[55,96,113,57,96,115,0,1],[57,96,115,59,96,117,0,1],[59,96,117,61,96,119,0,1],[61,96,119,62,96,121,0,1],[62,96,121,62,96,124,0,1],[62,102,124,62,102,127,0,1],[62,102,127,61,102,129,0,1],[61,102,129,59,102,131,0,1],[59,102,131,57,102,133,0,1],[57,102,133,55,102,135,0,1],[55,102,135,53,102,136,0,1],[53,102,136,50,102,136,0,1],[50,102,136,47,102,136,0,1],[47,102,136,45,102,135,0,1],[45,102,135,43,102,133,0,1],[43,102,133,41,102,131,0,1],[41,102,131,39,102,129,0,1],[39,102,129,38,102,127,0,1],[38,102,127,38,102,124,0,1],[38,102,124,38,102,121,0,1],[38,102,121,39,102,119,0,1],[39,102,119,41,102,117,0,1],[41,102,117,43,102,115,0,1],[43,102,115,45,102,113,0,1],[45,102,113,47,102,112,0,1],[47,102,112,50,102,112,0,1],[50,102,112,53,102,112,0,1],[53,102,112,55,102,113,0,1],[55,102,113,57,102,115,0,1],[57,102,115,59,102,117,0,1],[59,102,117,61,102,119,0,1],[61,102,119,62,102,121,0,1],[62,102,121,62,102,124,0,1],[62,96,124,62,102,124,0,1],[56,96,134,56,102,134,0,1],[44,96,134,44,102,134,0,1],[38,96,124,38,102,124,0,1],[44,96,114,44,102,114,0,1],[56,96,114,56,102,114,0,1]],"f":[[0,0,0,100,0,0,100,100,0,0,100,0,0,0],[0,0,6,100,0,6,100,100,6,0,100,6,0,0],[0,0,0,100,0,0,100,0,6,0,0,6,0,0],[100,100,0,0,100,0,0,100,6,100,100,6,0,0],[100,0,0,100,100,0,100,100,6,100,0,6,0,0],[0,0,0,0,100,0,0,100,6,0,0,6,0,0],[0,0,6,5,0,6,5,100,6,0,100,6,1,0],[0,0,110,5,0,110,5,100,110,0,100,110,1,0],[0,0,6,5,0,6,5,0,110,0,0,110,1,0],[5,100,6,0,100,6,0,100,110,5,100,110,1,0],[5,0,6,5,100,6,5,100,110,5,0,110,1,0],[0,0,6,0,100,6,0,100,110,0,0,110,1,0],[95,0,6,100,0,6,100,100,6,95,100,6,1,0],[95,0,110,100,0,110,100,100,110,95,100,110,1,0],[95,0,6,100,0,6,100,0,110,95,0,110,1,0],[100,100,6,95,100,6,95,100,110,100,100,110,1,0],[100,0,6,100,100,6,100,100,110,100,0,110,1,0],[95,0,6,95,100,6,95,100,110,95,0,110,1,0],[0,0,104,100,0,104,100,100,104,0,100,104,1,0],[0,0,110,100,0,110,100,100,110,0,100,110,1,0],[0,0,104,100,0,104,100,0,110,0,0,110,1,0],[100,100,104,0,100,104,0,100,110,100,100,110,1,0],[100,0,104,100,100,104,100,100,110,100,0,110,1,0],[0,0,104,0,100,104,0,100,110,0,0,110,1,0],[12,22,14,88,22,14,88,88,14,12,88,14,0,0],[12,22,18,88,22,18,88,88,18,12,88,18,0,0],[12,22,14,88,22,14,88,22,18,12,22,18,0,0],[88,88,14,12,88,14,12,88,18,88,88,18,0,0],[88,22,14,88,88,14,88,88,18,88,22,18,0,0],[12,22,14,12,88,14,12,88,18,12,22,18,0,0],[5,46,80,95,46,80,95,54,80,5,54,80,0,0],[5,46,88,95,46,88,95,54,88,5,54,88,0,0],[5,46,80,95,46,80,95,46,88,5,46,88,0,0],[95,54,80,5,54,80,5,54,88,95,54,88,0,0],[95,46,80,95,54,80,95,54,88,95,46,88,0,0],[5,46,80,5,54,80,5,54,88,5,46,88,0,0],[42,48,60,58,48,60,58,58,60,42,58,60,0,0],[42,48,80,58,48,80,58,58,80,42,58,80,0,0],[42,48,60,58,48,60,58,48,80,42,48,80,0,0],[58,58,60,42,58,60,42,58,80,58,58,80,0,0],[58,48,60,58,58,60,58,58,80,58,48,80,0,0],[42,48,60,42,58,60,42,58,80,42,48,80,0,0],[72,-5,20,94,-5,20,94,0,20,72,0,20,1,0],[72,-5,40,94,-5,40,94,0,40,72,0,40,1,0],[72,-5,20,94,-5,20,94,-5,40,72,-5,40,1,0],[94,0,20,72,0,20,72,0,40,94,0,40,1,0],[94,-5,20,94,0,20,94,0,40,94,-5,40,1,0],[72,-5,20,72,0,20,72,0,40,72,-5,40,1,0],[20,90,110,80,90,110,80,96,110,20,96,110,0,1],[20,90,116,80,90,116,80,96,116,20,96,116,0,1],[20,90,110,80,90,110,80,90,116,20,90,116,0,1],[80,96,110,20,96,110,20,96,116,80,96,116,0,1],[80,90,110,80,96,110,80,96,116,80,90,116,0,1],[20,90,110,20,96,110,20,96,116,20,90,116,0,1]]}};
+/* ---------- yazici hologrami (coklu filament modullu) ---------- */
+var YZIMGC={};
+/* modul yalnizca kutusunda modul/coklu makara duzeni gelen modellerde (Aralik 2026 kontrolu) */
+function mfDef(md){md=String(md||'');if(/MMU3/.test(md))return 5;if(/H3C/.test(md))return 9;if(/P3C/.test(md))return 7;if(/H2C|Combo|AD5X|U1|Creator 5/.test(md))return 4;return 0}
+function mfTur(mk,md,cat){var s=mk+' '+md;if(/MMU3|U1|Creator 5/.test(s))return 'acik';if(/Bambu Lab (A1|A2L)/.test(s))return 'yan';return 'kutu'}
+function mfSay(y){return y.mfv===2?+y.mf:mfDef(y.md)}
+function yzImg(cat,n,tur,renkler){renkler=renkler||[];var key=[cat,n,tur,renkler.join()].join('|');if(YZIMGC[key])return YZIMGC[key];
+  var G=YZGEO[cat]||YZGEO.acik_kafa,E=G.e.filter(function(e){return !(n&&e[7])}),F=G.f.filter(function(f){return !(n&&f[13])}),D=[];
+  var cy=Math.cos(-32*Math.PI/180),sy=Math.sin(-32*Math.PI/180),cp=Math.cos(16*Math.PI/180),sp=Math.sin(16*Math.PI/180);
+  function P(x,y,z){var xr=x*cy-y*sy,yr=x*sy+y*cy;return [xr,-(z*cp+yr*sp),-yr*cp+z*sp]}
+  function kenar(a,b,g){E.push([a[0],a[1],a[2],b[0],b[1],b[2],g||0,0])}
+  function kutu(x0,y0,z0,x1,y1,z1,g){var v=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
+    [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]].forEach(function(k){kenar(v[k[0]],v[k[1]],g)})}
+  function makara(x,y,z,r,c){var on=[],ar=[],ic=[],i,t;for(i=0;i<24;i++){t=i/24*2*Math.PI;var a=Math.cos(t),b=Math.sin(t);on.push([x+r*a,y,z+r*b]);ar.push([x+r*a,y+6,z+r*b]);ic.push([x+r*.3*a,y,z+r*.3*b])}
+    for(i=0;i<24;i++){var j=(i+1)%24;kenar(on[i],on[j]);kenar(ar[i],ar[j]);kenar(ic[i],ic[j]);if(i%6===0)kenar(on[i],ar[i])}
+    D.push({p:on,c:c},{p:ic,c:c?'#0b2228':''})}
+  if(n){var i,top=0;E.forEach(function(e){top=Math.max(top,e[2],e[5])});
+    if(tur==='yan'){var sira=Math.ceil(n/2);for(i=0;i<n;i++)makara(-66+(i%2)*37,40,24+Math.floor(i/2)*37,17,renkler[i]||'');
+      kutu(-52,48,0,-44,54,24+(sira-1)*37,0);kutu(-78,32,0,-18,62,4,0);
+      kenar([-48,44,24+(sira-1)*37],[4,44,96],1)}
+    else{var r=n>5?9:n>4?12:13.5,ad=2*r+3,x0=50-(n-1)*ad/2,z=top+r+7;for(i=0;i<n;i++)makara(x0+i*ad,44,z,r,renkler[i]||'');
+      if(tur==='kutu')kutu(x0-r-4,36,top+3,x0+(n-1)*ad+r+4,62,top+2*r+13,1);else kutu(x0-r-4,44,top+2,x0+(n-1)*ad+r+4,54,top+6,0);
+      kenar([50,48,top+3],[50,46,top-22],1)}}
+  var S=E.map(function(e){var a=P(e[0],e[1],e[2]),b=P(e[3],e[4],e[5]);return [a,b,e[6],(a[2]+b[2])/2]});
+  var Q=F.map(function(f){var p=[0,3,6,9].map(function(i){return P(f[i],f[i+1],f[i+2])});return {p:p,g:f[12]}}).filter(function(q){var p=q.p;return (p[1][0]-p[0][0])*(p[3][1]-p[0][1])-(p[1][1]-p[0][1])*(p[3][0]-p[0][0])>=0});
+  var M=D.map(function(d){return {p:d.p.map(function(v){return P(v[0],v[1],v[2])}),c:d.c}});
+  var xs=[],ys=[];S.forEach(function(s){xs.push(s[0][0],s[1][0]);ys.push(s[0][1],s[1][1])});
+  var mnx=Math.min.apply(0,xs),mxx=Math.max.apply(0,xs),mny=Math.min.apply(0,ys),mxy=Math.max.apply(0,ys),
+    sc=Math.min(356/(mxx-mnx),238/(mxy-mny)),ox=200-(mnx+mxx)/2*sc,oy=147-(mny+mxy)/2*sc;
+  function T(p){return (ox+p[0]*sc).toFixed(1)+','+(oy+p[1]*sc).toFixed(1)}
+  var o='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300"><defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ffcff" stop-opacity=".55"/><stop offset="1" stop-color="#1ac8e0" stop-opacity=".22"/></linearGradient><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ff7ff" stop-opacity=".1"/><stop offset="1" stop-color="#2dd4e8" stop-opacity=".3"/></linearGradient><radialGradient id="b"><stop offset="0" stop-color="#5ff5ff" stop-opacity=".45"/><stop offset="1" stop-color="#5ff5ff" stop-opacity="0"/></radialGradient><pattern id="s" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="2" fill="#bff9ff" opacity=".1"/></pattern></defs>';
+  o+='<ellipse cx="200" cy="'+(oy+mxy*sc+8).toFixed(1)+'" rx="'+((mxx-mnx)*sc*.52).toFixed(1)+'" ry="14" fill="url(#b)"/>';
+  Q.sort(function(a,b){function d(q){return q.p[0][2]+q.p[1][2]+q.p[2][2]+q.p[3][2]}return d(a)-d(b)}).forEach(function(q){o+='<polygon points="'+q.p.map(T).join(' ')+'" fill="url(#'+(q.g?'gg':'fg')+')" opacity=".55"/>'});
+  var z=S.map(function(s){return s[3]}),d0=Math.min.apply(0,z),d1=Math.max.apply(0,z);
+  o+='<g fill="none" stroke-linecap="round">';
+  S.sort(function(a,b){return a[3]-b[3]}).forEach(function(s){var t=(s[3]-d0)/(d1-d0+1e-9),a=T(s[0]).split(','),b=T(s[1]).split(',');
+    o+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+(t>.75?'#e6feff':'#6ff3ff')+'" stroke-width="'+(s[2]?.8:1.25)+'" opacity="'+(.28+.72*t).toFixed(2)+'"'+(s[2]?' stroke-dasharray="3 2"':'')+'/>'});
+  o+='</g>';
+  M.forEach(function(m){if(m.c)o+='<polygon points="'+m.p.map(T).join(' ')+'" fill="'+esc(m.c)+'" stroke="#e6feff" stroke-width="1"/>'});
+  o+='<rect width="400" height="300" fill="url(#s)"/></svg>';
+  return YZIMGC[key]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(o)}
+function yzGorsel(y,renkler){return y?yzImg(y.cat,mfSay(y),mfTur(y.mk,y.md,y.cat),renkler):yzImg('acik_kafa',0,'',[])}
+window.yzGorsel=yzGorsel;
+/* ---------- yazicilar ---------- */
+var CATN={acik_kafa:'Açık kasa · kafa hareketli',acik_yatak:'Açık kasa · yatak hareketli',kapali:'Kapalı kasa · CoreXY',buyuk:'Büyük hacim · kapalı kasa',prusa:'Prusa tipi · çerçeveli'};
+var YZS=null,YZE=null;
+function tarife(){var t=A.tar||{};if(t.m!=='uc')return num(t.tek);
+  var p=[[num(t.gun),num(t.sg)],[num(t.pun),num(t.sp)],[num(t.gec),num(t.sn)]],s=0,w=0;
+  p.forEach(function(x){s+=x[1];w+=x[0]*x[1]});if(s>0)return w/s;
+  var v=p.filter(function(x){return x[0]>0});return v.length?v.reduce(function(a,x){return a+x[0]},0)/v.length:0}
+function yzBul(id){return (A.yz||[]).filter(function(y){return y.id===id})[0]||null}
+function yzSaat(id){return K.reduce(function(s,r){return s+(r.tur==='uretim'&&r.yz===id?(r.yh||0):0)},0)}
+function yzSay(id){return K.filter(function(r){return r.tur==='uretim'&&r.yz===id}).length}
+function sureSa(s){s=s||'';function g(re){var q=re.exec(s);return q?+q[1]:0}return g(/(\d+)\s*(?:d|gün)\b/i)*24+g(/(\d+)\s*(?:h|sa|saat)\b/i)+g(/(\d+)\s*(?:m|dk)\b/i)/60+g(/(\d+)\s*(?:s|sn)\b/i)/3600}
+function gcSaat(pl,n){var m=num($('gcSa').value);return m>0?m*n:sureSa(pl.sure)*n}
+function elek(yid,h){var y=yzBul(yid);if(!y||!(h>0))return 0;return Math.round(y.w/1000*h*tarife()*100)/100}
+function hStr(h){return (Math.round(h*10)/10).toLocaleString('tr-TR')+' sa'}
+function yzKayit(){if(store)store.doc('ayar/main').set(A).catch(hata);else lsSave()}
+/* elektrik tarifesi */
+function trYaz(){var t=A.tar||{};$('trM').value=t.m==='uc'?'uc':'tek';$('trTek').value=t.tek||'';$('trGun').value=t.gun||'';$('trPun').value=t.pun||'';$('trGec').value=t.gec||'';$('trSg').value=t.sg||'';$('trSp').value=t.sp||'';$('trSn').value=t.sn||'';trGor()}
+function trKaydet(){var t=A.tar||{};t.m=$('trM').value;t.tek=num($('trTek').value);t.gun=num($('trGun').value);t.pun=num($('trPun').value);t.gec=num($('trGec').value);t.sg=num($('trSg').value);t.sp=num($('trSp').value);t.sn=num($('trSn').value);A.tar=t;yzKayit();trGor();gcCost();yzRender()}
+function trGor(){var uc=$('trM').value==='uc';$('trA').style.display=uc?'none':'';$('trB').style.display=uc?'':'none';
+  $('trOzet').innerHTML='Kullanılan ortalama fiyat: <b>'+(Math.round(tarife()*10000)/10000).toLocaleString('tr-TR')+' ₺/kWh</b> · Örnek: 100 W yazıcı 1 saat çalışırsa <b>'+tl.format(Math.round(tarife()*0.1*100)/100)+'</b>'}
+/* yazici listesi ve formu */
+function yzSel(){var v=$('uY').value,g=$('gcY').value,L=A.yz||[];
+  var o='<option value="">Seçilmedi</option>'+L.map(function(y){return '<option value="'+y.id+'">'+esc(y.ad)+' · '+y.w+' W</option>'}).join('');
+  $('uY').innerHTML=o;$('gcY').innerHTML=o;
+  if(L.length===1&&!v&&!g){$('uY').value=L[0].id;$('gcY').value=L[0].id}else{$('uY').value=v;$('gcY').value=g}}
+function yzRender(){var L=A.yz||[];
+  $('yzList').innerHTML=L.length?L.map(function(y){return '<div class="yzc"><div class="yzst"><img alt="" src="'+yzGorsel(y)+'"></div><div class="yzt">'+esc(y.ad)+'</div><div class="yzm">'+esc(y.mk+' '+y.md)+'</div><div class="yzm">'+esc(CATN[y.cat]||'')+'</div><div class="yzm"><b>'+y.w+' W</b>'+(mfSay(y)?' · '+mfSay(y)+' renk modül':'')+' · '+yzSay(y.id)+' baskı · <b>'+hStr(yzSaat(y.id))+'</b></div><div class="yzbtns"><button type="button" data-yzd="'+y.id+'">Düzenle</button><button type="button" class="del" data-yzs="'+y.id+'">Sil</button></div></div>'}).join(''):'<div class="note">Henüz yazıcı yok. Aşağıdan arayıp ekleyin.</div>';
+  var eski=K.filter(function(r){return r.tur==='uretim'&&!r.yz&&r.gc});
+  $('yzOzet').innerHTML=eski.length?'Yazıcı seçilmeden kaydedilmiş G-code baskıları: <b>'+eski.length+'</b> · '+hStr(eski.reduce(function(s,r){return s+sureSa(r.gc.sure)*(r.gc.n||1)},0))+'. Bu baskılar yazıcı toplamına girmez.':''}
+function yzAra(){var q=$('yzAra').value.trim(),parts=q.toLowerCase().split(/\s+/).filter(Boolean),res=[];
+  YZCAT.forEach(function(c,i){var s=(c[0]+' '+c[1]).toLowerCase();if(parts.every(function(p){return s.indexOf(p)>-1}))res.push(i)});
+  var h=res.slice(0,30).map(function(i){var c=YZCAT[i];return '<button type="button" data-ci="'+i+'"'+(YZS&&YZS.i===i?' class="on"':'')+'>'+esc(c[0]+' '+c[1])+' <small>· '+c[2]+' W · '+esc(CATN[c[3]])+'</small></button>'}).join('');
+  if(!res.length&&q)h='<button type="button" data-ci="-1">“'+esc(q)+'” listede yok: özel yazıcı olarak ekle</button>';
+  $('yzRes').innerHTML=h||'<div class="note" style="padding:8px">Aramaya marka veya model yazın.</div>'}
+function yzSec(i){
+  if(i<0){YZS={i:-1,mk:'Özel',md:$('yzAra').value.trim(),w:0,cat:'acik_kafa',src:''}}
+  else{var c=YZCAT[i];YZS={i:i,mk:c[0],md:c[1],w:c[2],cat:c[3],src:c[4]}}
+  if(!YZE){$('yzW').value=YZS.w||'';var ad=$('yzAd');if(!ad.value.trim()||ad.value===ad.dataset.oto){ad.value=(YZS.i<0?YZS.md:YZS.mk+' '+YZS.md);ad.dataset.oto=ad.value}}
+  $('yzWn').textContent='';$('yzM').value=mfDef(YZS.md);yzAra();yzOnizle()}
+function yzOnizle(){var s=YZS;
+  if(!s){$('yzPvImg').innerHTML='';$('yzPvTx').innerHTML='<div class="note">Listeden bir yazıcı seçin. Seçince hologram ve güç değeri burada görünür.</div>';return}
+  $('yzPvImg').innerHTML='<img alt="" src="'+yzGorsel({cat:s.cat,mk:s.mk,md:s.md,mf:+$('yzM').value,mfv:2})+'">';
+  $('yzPvTx').innerHTML='<b>'+esc(s.mk+' '+s.md)+'</b><div class="yzm">'+esc(CATN[s.cat])+'</div><div class="yzm">'+(s.i<0?'Özel yazıcı':'Kayıtlı güç: '+s.w+' W · Veri: '+esc(s.src))+'</div>'}
+function yzFormSifirla(){YZS=null;YZE=null;$('yzAra').value='';$('yzAd').value='';$('yzW').value='';$('yzM').value='0';$('yzWn').textContent='';$('yzFT').textContent='Yazıcı ekle';$('yzK').textContent='Yazıcıyı ekle';$('yzIp').hidden=true;yzAra();yzOnizle()}
+function yzDuzenle(id){var y=yzBul(id);if(!y)return;YZE=id;YZS={i:-1,mk:y.mk,md:y.md,w:y.w,cat:y.cat,src:y.src};
+  $('yzAd').value=y.ad;$('yzW').value=y.w;$('yzM').value=mfSay(y);$('yzAra').value='';$('yzFT').textContent='Yazıcıyı düzenle';$('yzK').textContent='Kaydet';$('yzIp').hidden=false;
+  yzAra();yzOnizle();$('yzFT').scrollIntoView({behavior:'smooth',block:'start'})}
+function yzKaydetF(){if(!YZS){$('yzWn').textContent='Önce listeden bir yazıcı seçin.';return}
+  var w=num($('yzW').value);if(!(w>0)){$('yzWn').textContent='Güç (watt) değerini girin.';return}
+  var ad=$('yzAd').value.trim().slice(0,40)||(YZS.mk+' '+YZS.md);
+  if(YZE){var y=yzBul(YZE);if(y){y.ad=ad;y.w=w;y.mf=+$('yzM').value;y.mfv=2;y.mk=YZS.mk;y.md=YZS.md;y.cat=YZS.cat;y.src=YZS.src}}
+  else{A.yz=(A.yz||[]).concat([{id:'y'+Date.now().toString(36),ad:ad,mk:YZS.mk,md:YZS.md,w:w,mf:+$('yzM').value,mfv:2,cat:YZS.cat,src:YZS.src}])}
+  yzKayit();yzFormSifirla();yzRender();yzSel()}
+function yzSil(id){sor('Bu yazıcı listeden kaldırılsın mı? Geçmiş baskı kayıtları ve süreleri korunur.',function(){A.yz=(A.yz||[]).filter(function(y){return y.id!==id});yzKayit();yzRender();yzSel()},'Kaldır')}
+$('yzM').addEventListener('change',yzOnizle);
+$('yzAra').addEventListener('input',yzAra);
+$('yzRes').addEventListener('click',function(e){var b=e.target.closest('button[data-ci]');if(b)yzSec(+b.dataset.ci)});
+$('yzK').addEventListener('click',yzKaydetF);
+$('yzIp').addEventListener('click',yzFormSifirla);
+$('yzList').addEventListener('click',function(e){var t=e.target;if(t.dataset.yzd)yzDuzenle(t.dataset.yzd);else if(t.dataset.yzs)yzSil(t.dataset.yzs)});
+$('gcY').addEventListener('change',gcCost);
+$('gcSa').addEventListener('input',function(){$('gcSa').dataset.man=$('gcSa').value?'1':'';gcCost()});
+['trTek','trGun','trPun','trGec','trSg','trSp','trSn'].forEach(function(i){$(i).addEventListener('input',trKaydet)});$('trM').addEventListener('change',trKaydet);
+yzAra();yzOnizle();trYaz();yzSel();yzRender();
+window.vzTar=tarife;window.vzTrYaz=trYaz;window.vzElek=elek;window.vzKg=rafKgf;window.vzHex=function(id){var r=K.filter(function(x){return x.id===id})[0];return r&&r.hex||''};window.vzBoya=function(id,c){guncelle(id,{hex:c})};
+/* G-code baski suresi: farkli dilimleyici yazimlari */
+function gcSure(t){var m,q;
+  m=t.match(/model printing time: *([^;\r\n]+)/i)||t.match(/total estimated time: *([^;\r\n]+)/i)||t.match(/estimated printing time[^=:\r\n]*[=:] *([^;\r\n]+)/i);
+  if(m&&sureSa(m[1])>0)return m[1].trim();
+  m=t.match(/^; *(?:TIME|PRINT\.TIME|Print Time) *: *([0-9]+(?:\.[0-9]+)?) *\r?$/im);
+  if(m&&+m[1]>0)return sureFmt(+m[1]);
+  m=t.match(/Build time *: *([^\r\n]+)/i);
+  if(m){q=m[1];var h=/(\d+) *hour/i.exec(q),d=/(\d+) *min/i.exec(q),s=(h?+h[1]*3600:0)+(d?+d[1]*60:0);if(s>0)return sureFmt(s)}
+  m=t.match(/(?:print(?:ing)? time|estimated time)[^=:\r\n]*[=:] *((?:\d+ *(?:d|h|m|s|sa|dk|sn) *)+)/i);
+  if(m)return m[1].trim();
+  m=t.match(/^M73[^\r\n]* R([0-9]+)/m);
+  if(m&&+m[1]>0)return sureFmt(+m[1]*60);
+  return ''}
+
 })();
 </script>
 <script>
@@ -1561,6 +1754,264 @@ window.appHook={load:lsLoad,render:render,ayar:ayarYaz};
   attach('uL',function(){ addTotal('uL'); });
   attach('rfL',function(){ addTotal('rfL'); });
   groupOrders(); addTotal('sL'); addTotal('uL'); addTotal('rfL');
+})();
+</script>
+<style id="vz">
+.vzh{display:flex!important;align-items:center;gap:12px}
+.vzh::before{display:none!important}
+.vzic{width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--acbg);color:var(--ac)}
+.vzic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vzh small{display:block;font-weight:400;font-size:12px;color:var(--mut);margin-top:2px}
+.vzdrop{position:relative;border:2px dashed var(--ac);border-radius:18px;background:var(--acbg);padding:24px 14px;text-align:center;transition:transform .15s}
+.vzdrop.over{transform:scale(1.015)}
+.vzdrop input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.vzdrop svg{width:52px;height:52px;fill:none;stroke:var(--ac);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.vzdrop b{display:block;margin-top:6px}.vzdrop span{font-size:12px;color:var(--mut)}
+.vzstage{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:18px;align-items:center;margin:10px 0 14px}
+.vzholo{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:radial-gradient(ellipse at 50% 40%,#0f3d45,#081a1f 75%)}
+.vzholo img{width:100%;height:100%;object-fit:contain}
+.vzholo i{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#8ff8ff,transparent);animation:vzscan 3s linear infinite}
+@keyframes vzscan{from{top:5%}to{top:95%}}
+.vzholo em{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-style:normal;font-size:12px;color:#c9fbff}
+.vzbig{font-size:30px;font-weight:800;line-height:1.1}.vzmut{font-size:12px;color:var(--mut)}
+.vzbar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--bd);margin:12px 0 8px}
+.vzbar i{transition:width .5s}.vzbar i:first-child{background:var(--ac)}.vzbar i:last-child{background:var(--wa)}
+.vzleg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}
+.vzleg b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--ac)}
+.vzleg b+b::before{background:var(--wa)}
+.vzspool{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;font-size:12px}
+.vzspool svg{width:84px;height:84px}
+.vzshelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:14px;margin-bottom:16px}
+.vztiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.vztiles button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 6px;border:0;border-radius:16px;background:var(--bg);color:var(--mut);cursor:pointer;font-size:12px;line-height:1.25}
+.vztiles button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vztiles button.on{background:var(--acbg);color:var(--ac);font-weight:700;box-shadow:inset 0 0 0 2px var(--ac)}
+.vzsel{display:none!important}
+#sMP label.mrow{display:inline-grid!important;grid-template-columns:auto 1fr;width:170px;margin:0 8px 8px 0;padding:12px;border-radius:16px;background:var(--bg);border:2px solid transparent;vertical-align:top;gap:8px;align-items:center}
+#sMP label.mrow:has(input:checked){border-color:var(--ac);background:var(--acbg)}
+#sMP label.mrow input[type=number]{grid-column:1/-1;width:100%}
+@media(max-width:600px){.vzstage{grid-template-columns:1fr}#sMP label.mrow{width:calc(50% - 8px)}}
+@media(prefers-reduced-motion:reduce){.vzholo i{display:none}}
+.vzhide{display:none!important}
+.vztabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:0 0 14px}
+.vztabs button{display:grid;grid-template-columns:28px 1fr;column-gap:8px;align-items:center;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+.vztabs svg{grid-row:1/3;width:26px;height:26px;fill:none;stroke:var(--ac);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.vztabs b{font-size:14px}.vztabs small{font-size:11px;color:var(--mut)}
+.vztabs button.on{background:var(--ac);border-color:var(--ac);color:var(--card)}
+.vztabs button.on svg{stroke:var(--card)}.vztabs button.on small{color:var(--card);opacity:.85}
+@media(max-width:600px){.vztabs{grid-template-columns:1fr 1fr}}
+.vzstrip{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--acbg);margin-bottom:12px;font-size:14px}
+.vzstrip.bad{box-shadow:inset 0 0 0 2px var(--wa)}
+.vzstrip svg{width:24px;height:24px;flex:none;fill:none;stroke:var(--wa);stroke-width:1.8;stroke-linejoin:round}
+.vzstrip span{flex:1}.vzstrip button{border:0;border-radius:10px;padding:8px 14px;background:var(--ac);color:var(--card);font-weight:700;cursor:pointer}
+.vzblok{margin-top:10px}.vzblok.tot{border-top:1px solid var(--bd);padding-top:10px}
+.vzcost{max-width:520px;margin:8px 0 14px}
+.vzhb{display:grid;grid-template-columns:66px 1fr auto;gap:8px;align-items:center;font-size:12px;margin-top:5px}
+.vzhb i{height:10px;border-radius:99px;background:var(--bd);overflow:hidden}
+.vzhb em{display:block;height:100%;transition:width .5s;background:var(--ac)}.vzhb em.e{background:var(--wa)}
+.vzsp{border:2px solid transparent;border-radius:16px;background:none;color:var(--tx);padding:8px 4px;cursor:pointer}
+.vzsp.on{border-color:var(--ac);background:var(--acbg)}.vzed{display:block;font-size:11px;color:var(--ac);margin-top:4px}
+.vzpick{grid-column:1/-1}
+.vzsw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.vzsw button,.vzsw label{width:34px;height:34px;border-radius:50%;border:2px solid var(--bd);cursor:pointer;padding:0}
+.vzsw button.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ac)}
+.vzsw label{position:relative;display:grid;place-items:center;margin:0;font-size:20px;background:conic-gradient(#f66,#fd6,#6d8,#6cf,#c7f,#f66);color:#000}
+.vzsw label input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.vzform{margin:0 0 12px}
+section .row>div{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
+section .row>div>label{line-height:1.3}
+section .row select{text-overflow:ellipsis;max-width:100%}
+section .row>div>input:not([type=checkbox]):not([type=radio]):not([type=file]),section .row>div>select{height:46px;box-sizing:border-box;width:100%;min-width:0}
+.vzdet{margin-top:8px}.vzdet summary{cursor:pointer;font-size:12px;color:var(--ac)}
+.vzgrp{font-size:11px;font-weight:700;color:var(--mut);margin:12px 10px 4px}
+
+/* kompakt boyutlar */
+section .card button.pri{color:var(--card)!important}
+body{font-size:13.5px}
+main{padding:12px 14px 30px;max-width:920px}
+h1{font-size:18px!important}
+.card,section .card{padding:12px!important;margin-bottom:10px;border-radius:14px!important}
+section .card h2{font-size:14px;margin:0 0 10px;padding-bottom:8px}
+.vzic{width:30px;height:30px}.vzic svg{width:18px;height:18px}.vzh{gap:9px}.vzh small{font-size:11px;margin:0}
+label{font-size:11.5px;margin-bottom:3px}
+.row{gap:8px;margin-bottom:8px}
+section .row>div>input:not([type=checkbox]):not([type=radio]):not([type=file]),section .row>div>select{height:36px}
+input,select,textarea,section .card input[type=number],section .card input[type=text],section .card select,section .card input[type=date]{font-size:13.5px!important;padding:6px 9px!important;border-radius:9px!important}
+section .card input[type=number]{font-weight:600}
+button{font-size:13px;padding:7px 12px;border-radius:9px}
+button.sm{padding:3px 8px;font-size:12px}
+table{font-size:12.5px}th{font-size:10px;padding:6px}td{padding:5px 6px}
+nav button{padding-top:6px!important;padding-bottom:6px!important;font-size:13px}
+.vzgrp{margin:8px 10px 2px}
+.vztabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.vztabs button{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px}
+.vztabs svg{width:16px;height:16px}.vztabs b{font-size:12.5px}.vztabs small{display:none}
+.vzstrip{padding:6px 10px;font-size:12.5px;margin-bottom:8px;border-radius:11px}.vzstrip svg{width:18px;height:18px}.vzstrip button{padding:5px 10px}
+.vzdrop{padding:12px;border-radius:13px}.vzdrop svg{width:30px;height:30px}
+.vzstage{grid-template-columns:180px 1fr;gap:14px;margin:8px 0 10px}
+.vzholo{border-radius:12px;width:100%;max-width:240px}.vzholo em{font-size:11px;bottom:4px}
+.vzbig{font-size:21px}.vzmut{font-size:11px}
+.vzblok{margin-top:6px}.vzblok.tot{padding-top:6px}.vzhb{margin-top:3px;font-size:11px}.vzhb i{height:7px}
+.vzcost{max-width:420px;margin:6px 0 10px}
+.vzshelf{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;margin-bottom:10px}
+.vzspool{font-size:11px;gap:2px}.vzspool svg{width:52px;height:52px}.vzsp{padding:4px 2px;border-radius:12px}.vzed{font-size:10px;margin-top:1px}
+.vzsw{gap:6px;margin:4px 0 8px}.vzsw button,.vzsw label{width:24px;height:24px}
+.vztiles{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px}
+.vztiles button{padding:7px 4px;gap:3px;font-size:11px;border-radius:11px}.vztiles button svg{width:18px;height:18px}
+#yzList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#yzList .yzc{padding:8px;margin:0;min-width:0}#yzList .yzt{font-size:13px}#yzList .yzm{font-size:11px}
+#yzList .yzbtns button{padding:4px 8px;font-size:12px}
+.yzpv .yzst{width:180px!important;max-width:none!important;flex:none!important}
+#sMP label.mrow{width:150px;padding:7px 8px;margin:0 6px 6px 0;gap:5px;border-radius:11px;font-size:12.5px}
+#sMP label.mrow input[type=number]{padding:4px 8px!important}
+@media(max-width:600px){body{font-size:13px}main{padding:8px 8px 24px}
+.vzstage{grid-template-columns:1fr}.vzholo{max-width:220px;margin:0 auto}
+.vztabs button{padding:6px 10px}
+#sMP label.mrow{width:calc(50% - 8px)}}
+section .card input.vznum{background:color-mix(in srgb,var(--sa,var(--ac)) 13%,var(--bg))!important;border:none!important;font-weight:600;color:var(--tx)}
+</style>
+<script>
+(function(){
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var tl=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY'});
+function svg(p){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>'}
+var I={cube:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+file:'<path d="M7 3h7l5 5v13H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M12 18v-6m-3 3 3-3 3 3"/>',
+out:'<path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M9 12h6"/>',
+cart:'<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',
+spool:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
+money:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>',
+up:'<path d="M12 19V5m-6 6 6-6 6 6"/>',down:'<path d="M12 5v14m-6-6 6 6 6-6"/>',
+check:'<path d="M5 13l4 4L19 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+x:'<path d="M6 6l12 12M18 6 6 18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>',
+gift:'<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C8 7 7 3 10 3s2 4 2 4 0-4 2-4 2 4-2 4"/>',
+tag:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="8" r="1"/>',bolt:'<path d="M13 2L4 14h6l-1 8 9-12h-6z"/>',plus:'<path d="M12 5v14M5 12h14"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',dots:'<path d="M5 12h.01M12 12h.01M19 12h.01"/>'};
+
+/* kart basliklari */
+[['G-code ile üretim',I.file,'Dosyayı bırakın, maliyet hesaplansın'],['Üretim kaydı',I.cube,'Elle baskı girişi'],['Stoktan düş',I.out,'Satılmadan stoktan çıkanlar'],
+['Yeni sipariş',I.cart,'Modelleri seçin, adedi yazın'],['Rafım',I.spool,'Makaralarda kalan filament'],['Rafa filament ekle',I.spool,'Yeni makara alımı'],
+['Üretim dışı filament',I.spool,'Ayrı tüketim kaydı'],['Gider / kasa',I.money,'Para girişi, çıkışı ve gider'],['Kasa defteri',I.money,'Tüm hareketler'],
+['Yazıcılarım',I.cube,'Hologram yazıcı parkınız'],['Elektrik tarifesi',I.money,'Elektrik maliyeti hesabı']].forEach(function(c){
+  [].forEach.call(document.querySelectorAll('section .card>h2'),function(h){if(!h.dataset.vz&&h.textContent.indexOf(c[0])===0){h.dataset.vz=1;h.classList.add('vzh');var t=h.textContent;h.innerHTML='<span class="vzic">'+svg(c[1])+'</span><span><span>'+esc(t)+'</span><small>'+c[2]+'</small></span>'}})});
+
+/* dosya birakma alani */
+var f=$('gcF');if(f){var d=document.createElement('div');d.className='vzdrop';f.parentNode.insertBefore(d,f);
+  d.innerHTML=svg(I.file)+'<b>G-code dosyasını buraya bırakın</b><span>veya dokunup seçin · .gcode / .gcode.3mf</span>';d.appendChild(f);
+  var lb=document.querySelector('label[for=gcF]');if(lb)lb.style.display='none';
+  ['dragenter','dragover'].forEach(function(e){d.addEventListener(e,function(){d.classList.add('over')})});
+  ['dragleave','drop'].forEach(function(e){d.addEventListener(e,function(){d.classList.remove('over')})})}
+
+/* secim kutulari yerine dokunmatik secenekler */
+var T={kY:[I.tag,I.down,I.up],sD:[I.check,I.clock],dN:[I.user,I.gift,I.x,I.tag,I.dots],dY:[I.check,I.x],rfS:[I.money,I.spool],fS:[I.spool,I.money]};
+var tiles=[];
+Object.keys(T).forEach(function(id){var s=$(id);if(!s)return;var w=document.createElement('div');w.className='vztiles';w.setAttribute('role','radiogroup');
+  [].forEach.call(s.options,function(o,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.innerHTML=svg(T[id][i]||I.dots)+'<span>'+esc(o.textContent)+'</span>';
+    b.onclick=function(){s.value=o.value;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));sync()};w.appendChild(b)});
+  s.classList.add('vzsel');s.parentNode.appendChild(w);s.parentNode.style.gridColumn='1/-1';tiles.push([s,w])});
+function sync(){tiles.forEach(function(t){[].forEach.call(t[1].children,function(b,i){var on=t[0].selectedIndex===i;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)})})}
+
+/* makara cizimi */
+var RENK=[['siyah','#222'],['beyaz','#f2f2ee'],['gri','#9aa0a6'],['kırmızı','#d93025'],['sarı','#f4c20d'],['yeşil','#1e9e57'],['mavi','#1a73e8'],['turuncu','#f57c00'],['mor','#7b3fb3'],['pembe','#ec6fa0'],['sakura','#f4a9c0'],['altın','#c9a227'],['gümüş','#c0c4c8'],['mocha','#7a5542'],['chocolate','#5a3825'],['kahve','#6f4a32'],['latte','#c8a57e'],['ten','#e8b996']];
+function renk(n){var s=n.toLocaleLowerCase('tr'),r=RENK.filter(function(x){return new RegExp('(^|\\s)'+x[0]+'($|\\s)').test(s)})[0];return r?r[1]:'#2aa79b'}
+/* modul yuvasi: secim yoksa veya renk bilinmiyorsa bos */
+function mrenk(hex,ad){var c=hex||renk(ad);return !hex&&c==='#2aa79b'?'':c}
+function spool(ad,g,use,hex){var cap=Math.max(1000,g),r=13+23*Math.max(0,Math.min(1,g/cap)),c=hex||renk(ad);
+  return '<div class="vzspool"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="40" fill="none" stroke="var(--bd)" stroke-width="3"/>'+(g>0?'<circle cx="42" cy="42" r="'+r+'" fill="'+c+'" stroke="rgba(128,128,128,.6)"/>':'')+'<circle cx="42" cy="42" r="12" fill="var(--card)" stroke="var(--mut)" stroke-width="2"/><circle cx="42" cy="42" r="4" fill="var(--mut)"/></svg><b>'+esc(ad)+'</b><span class="vzmut">'+Math.round(g)+' g'+(use>0?' → '+Math.round(g-use)+' g':'')+'</span></div>'}
+function raf(){var s=$('uF');if(!s)return[];return [].slice.call(s.options).map(function(o){var m=/^(.*) \((-?\d+) g\)$/.exec(o.textContent);return m?{id:o.value,ad:m[1],g:+m[2],hex:(window.vzHex?window.vzHex(o.value):'')}:null}).filter(Boolean)}
+
+/* yazici holografi */
+function yazici(id){try{var a=JSON.parse(localStorage.getItem('figur-v2')).a;return (a.yz||[]).filter(function(y){return y.id===id})[0]}catch(e){return null}}
+function holo(id,renkler){var y=yazici(id);return '<div class="vzholo"><img alt="" src="'+window.yzGorsel(y,renkler)+'"><i></i><em>'+esc(y?y.ad:'Yazıcı seçilmedi')+'</em></div>'}
+
+function box(id,before){var e=$(id);if(!e){e=document.createElement('div');e.id=id;before.parentNode.insertBefore(e,before)}return e}
+function set(e,h){if(e._h!==h){e._h=h;e.innerHTML=h}}
+function draw(){
+  sync();
+  var sh=$('rfL');if(sh){var v=box('vzShelf',sh.parentNode);v.className='vzshelf';set(v,raf().map(function(x){return '<button type="button" class="vzsp'+(sec===x.id?' on':'')+'" data-sp="'+esc(x.id)+'">'+spool(x.ad,x.g,0,x.hex)+'<span class="vzed">Rengi değiştir</span></button>'}).join('')+(sec?'<div class="vzpick"><b>Makara rengini seçin</b>'+swatches((raf().filter(function(x){return x.id===sec})[0]||{}).hex)+'</div>':''))}
+  var u=$('uK');if(u){var row=u.parentNode.querySelector('.row'),v2=box('vzU',row);v2.className='vzstage';
+    var id=$('uF').value,r=raf().filter(function(x){return x.id===id})[0],g=+$('uG').value||0,p=+$('uFp').value||0;if(p>0&&p<100)g=g*p/100;
+    set(v2,holo($('uY').value,r?[mrenk(r.hex,r.ad)]:[])+'<div>'+(r?spool(r.ad,r.g,g,r.hex):'<div class="vzmut">Filament seçince makara burada görünür ve kullanacağınız gram düşülerek gösterilir.</div>')+'</div>')}
+  var c=$('gcC'),m=window.gcV;if(c&&m&&$('gcB').style.display!=='none'){var v3=box('vzG',c);v3.className='vzstage';
+    set(v3,holo($('gcY').value,gcRenk())+'<div>'+grafik(m,$('gcY').value)+'</div>');c.style.display='none'}
+  if(u&&window.vzKg){var v4=box('vzUC',u);var fid=$('uF').value,gg=+$('uG').value||0,pp=+$('uFp').value||0;if(pp>0&&pp<100)gg=gg*pp/100;
+    var fil=fid?gg*window.vzKg(fid)/1000:0,hr=+$('uSa').value||0,el=window.vzElek($('uY').value,hr),cc=fil+el;
+    v4.className=cc>0?'vzcost':'';set(v4,cc>0?grafik({fil:fil,el:el,c:cc,a:+$('uA').value||0,hrs:hr,gr:gg},$('uY').value):'')}
+  var st=$('vzTar');if(st&&window.vzTar){var t=window.vzTar();st.className='vzstrip'+(t>0?'':' bad');
+    set(st,svg(I.bolt)+'<span>'+(t>0?'Elektrik fiyatı: <b>'+t.toLocaleString('tr-TR',{maximumFractionDigits:4})+' ₺/kWh</b>':'<b>Elektrik fiyatı girilmedi.</b> Maliyete elektrik eklenmez.')+'</span><button type="button" data-go="elk">'+(t>0?'Değiştir':'Fiyatı gir')+'</button>')}
+}
+function hbar(ad,v,top,cl){return '<div class="vzhb"><span>'+ad+'</span><i><em class="'+cl+'" style="width:'+(top>0?v/top*100:0)+'%"></em></i><b>'+tl.format(v)+'</b></div>'}
+function gcRenk(){return [].map.call(document.querySelectorAll('#gcL select[data-gs]'),function(x){
+  if(!x.value)return '';return mrenk(window.vzHex&&window.vzHex(x.value),x.options[x.selectedIndex].textContent.replace(/\s*\(.*$/,''))})}
+function grafik(m,yid){var y=yazici(yid),t=window.vzTar?window.vzTar():0;var h='<div class="vzmut">'+m.gr.toLocaleString('tr-TR',{maximumFractionDigits:2})+' g filament · '+m.hrs.toLocaleString('tr-TR',{maximumFractionDigits:1})+' sa baskı</div>';
+  function blok(t,f,e,cl){return '<div class="vzblok '+cl+'"><div class="vzmut">'+t+'</div><div class="vzbig">'+tl.format(f+e)+'</div>'+hbar('Filament',f,f+e,'f')+hbar('Elektrik',e,f+e,'e')+'</div>'}
+  h+=m.a?blok('Birim maliyet (1 adet)',m.fil/m.a,m.el/m.a,''):'<div class="vzmut">Birim maliyet için üretilen adedi girin.</div>';
+  h+=blok('Toplam maliyet'+(m.a?' ('+m.a+' adet)':''),m.fil,m.el,'tot');
+  if(y&&t>0&&m.hrs>0)h+='<div class="vzmut" style="margin-top:6px">Elektrik: '+y.w+' W × '+m.hrs.toLocaleString('tr-TR',{maximumFractionDigits:2})+' sa × '+t.toLocaleString('tr-TR',{maximumFractionDigits:4})+' ₺/kWh</div>';
+  else h+='<div class="warn">Elektrik için '+(y?t>0?'baskı süresini':'birim fiyatı':'yazıcıyı')+' girin.</div>';
+  if(m.gr>0&&!m.fil)h+='<div class="warn">Filament maliyeti 0: raf filamentini seçin.</div>';
+  return h}
+
+/* renk secimi */
+var PAL=['#222222','#f2f2ee','#9aa0a6','#d93025','#f57c00','#f4c20d','#1e9e57','#14b8a6','#1a73e8','#1e3a8a','#7b3fb3','#ec6fa0','#f4a9c0','#c9a227','#c0c4c8','#7a5542','#e8b996','#c8a57e'],sec='',yeni='';
+function swatches(on){return '<div class="vzsw">'+PAL.map(function(c){return '<button type="button" data-c="'+c+'" style="background:'+c+'" aria-label="Renk '+c+'"'+(on===c?' class="on"':'')+'></button>'}).join('')+'<label title="Başka renk">+<input type="color" value="'+(on||'#14b8a6')+'"></label></div>'}
+var rfa=$('rfA'),cbox;if(rfa){cbox=document.createElement('div');cbox.className='vzrenk';cbox.innerHTML='<label>Filament rengi</label>'+swatches('');rfa.closest('.row').parentNode.insertBefore(cbox,rfa.closest('.row').nextSibling)}
+function renkSec(c,el){if(el.closest('.vzrenk')){yeni=c;window.vzYeni=c;cbox.querySelector('.vzsw').outerHTML=swatches(c)}else if(sec){window.vzBoya(sec,c);sec='';plan()}}
+document.addEventListener('click',function(e){var t=e.target,sw=t.closest&&t.closest('.vzsw button');if(sw){renkSec(sw.dataset.c,sw);return}
+  var sp=t.closest&&t.closest('[data-sp]');if(sp){sec=sec===sp.dataset.sp?'':sp.dataset.sp;plan();return}
+  if(t.closest&&t.closest('#rfK')&&!$('rfA').value&&cbox){yeni='';cbox.querySelector('.vzsw').outerHTML=swatches('')}});
+document.addEventListener('change',function(e){if(e.target.type==='color'&&e.target.closest('.vzsw'))renkSec(e.target.value,e.target)});
+
+/* elektrik fiyati yazicilar sekmesinde */
+var trc=$('trM')&&$('trM').closest('.card'),yzs=$('t-yazici');
+if(trc&&yzs){yzs.appendChild(trc);var hc=document.createElement('div');hc.className='vzmut vzform';hc.textContent='Elektrik maliyeti = yazıcı gücü (W) ÷ 1000 × baskı süresi (saat) × birim fiyat (₺/kWh)';trc.insertBefore(hc,trc.children[1])}
+
+/* her sayfada tek is */
+function kart(sec_,ad){return [].filter.call($(sec_).children,function(e){var h=e.querySelector&&e.querySelector('h2');return h&&h.textContent.indexOf(ad)===0})[0]}
+function ic(id){var e=$(id);return e&&e.closest('.card')}
+var S={
+ 't-uretim':[['G-code ile ekle','Dosyadan otomatik',I.file,function(){return[kart('t-uretim','G-code'),$('gcOut')]}],['Elle ekle','Bilgileri siz yazın',I.cube,function(){return[ic('uK')]}],['Stoktan düş','Hediye, fire, numune',I.out,function(){return[ic('dK')]}],['Stok ve kayıtlar','Ne kadar ürettim?',I.list,function(){return[ic('mL2'),ic('uL')]}]],
+ 't-sip':[['Yeni sipariş','Satış gir',I.plus,function(){return[ic('sK')]}],['Siparişlerim','Bekleyen ve alacak',I.list,function(){return[ic('sL')]}]],
+ 't-fil':[['Rafım','Kalan filament',I.spool,function(){return[ic('rfL')]}],['Makara ekle','Yeni alım',I.plus,function(){return[ic('rfK')]}],['Başka kullanım','Baskı dışı tüketim',I.out,function(){return[ic('fK')]}],['Geçmiş','Alım ve kullanım',I.list,function(){return[ic('rhL'),ic('fL')]}]],
+ 't-kasa':[['Para işlemi','Gider, giriş, çekim',I.money,function(){return[ic('kK')]}],['Kasa defteri','Tüm hareketler',I.list,function(){return[ic('kL')]}]],
+ 't-yazici':[['Yazıcılarım','Saat ve güç',I.cube,function(){return[ic('yzList')]}],['Yazıcı ekle','Listeden seç',I.plus,function(){return[ic('yzK')]}],['Elektrik fiyatı','Maliyet için gerekli',I.bolt,function(){return[ic('trM')]}]]};
+var GO={};
+Object.keys(S).forEach(function(id){var se=$(id);if(!se)return;var L=S[id].map(function(x){return{x:x,el:x[3]().filter(Boolean)}});
+  var bar=document.createElement('div');bar.className='vztabs';bar.setAttribute('role','tablist');
+  function sel(n){L.forEach(function(g,i){g.el.forEach(function(e){e.classList.toggle('vzhide',i!==n)});bar.children[i].classList.toggle('on',i===n);bar.children[i].setAttribute('aria-selected',i===n)});if(id==='t-yazici'&&window.vzTrYaz)window.vzTrYaz();plan()}
+  L.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.innerHTML=svg(g.x[2])+'<b>'+g.x[0]+'</b><small>'+g.x[1]+'</small>';b.onclick=function(){sel(i)};bar.appendChild(b)});
+  var first=L[0].el[0];var sum=[].filter.call(se.children,function(e){return e.querySelector&&e.querySelector('#fKart,#kKart')})[0];
+  se.insertBefore(bar,sum?sum.nextSibling:se.firstChild);GO[id]=sel;sel(0)});
+if($('t-uretim')){var st=document.createElement('div');st.id='vzTar';$('t-uretim').insertBefore(st,$('t-uretim').firstChild.nextSibling)}
+document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('[data-go="elk"],[data-yzd]');if(!t)return;
+  if(t.dataset.go){document.querySelector('nav button[data-t=yazici]').click();GO['t-yazici'](2)}else GO['t-yazici'](1)});
+
+/* uzun aciklamalari katla */
+[].forEach.call(document.querySelectorAll('section .card .note:not([id])'),function(n){if(n.textContent.length<90)return;var d=document.createElement('details');d.className='vzdet';d.innerHTML='<summary>Nasıl çalışır?</summary>';n.parentNode.insertBefore(d,n);d.appendChild(n)});
+
+/* virgullu giris: alan virgulu gosterir, program noktali deger okur */
+(function(){var P=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+  var bin=' uG sF sO sIn rfG rfF rfM fG fP kU aF aM aK ';
+  'gcSa uG uSa uFp sF sO sIn rfG rfF rfM fG fP kU aF aM aK yzW trTek trGun trPun trGec trSg trSp trSn'.split(' ').forEach(function(id){var e=$(id);if(!e)return;
+    var ilk=e.value;e.type='text';e.setAttribute('inputmode','decimal');e.classList.add('vznum');
+    function yaz(v){P.set.call(e,String(v==null?'':v).replace(/^(-?\d+)\.(\d+)$/,'$1,$2'))}
+    Object.defineProperty(e,'value',{configurable:true,set:yaz,get:function(){var t=P.get.call(e).trim();
+      if(t.indexOf(',')>-1)return t.replace(/\./g,'').replace(',','.');
+      if(bin.indexOf(' '+id+' ')>-1&&/^[1-9]\d{0,2}(\.\d{3})+$/.test(t))return t.replace(/\./g,'');
+      return t}});
+    yaz(ilk)})})();
+
+/* kisa etiketler */
+[['gcF','G-code dosyası'],['gcSa','Süre (saat)'],['uG','Toplam gram'],['uFp','Bozulma (%)'],['dY','Gider yazılsın mı?'],['sM','Başka model'],['sA','Adedi'],['sO','Alınan (₺)'],['sIn','İndirimli toplam (₺)'],['rfM','Uyarı (gram)'],['fP','Kg fiyatı (₺)'],['yzAra','Yazıcı ara'],['yzAd','Yazıcı adı'],['yzW','Güç (watt)'],['aF','Birim fiyat (₺)'],['aM','Ürün maliyeti (₺)'],['aK','Açılış kasası (₺)'],['trTek','Birim fiyat (₺/kWh)'],['trSg','Gündüz payı (%)'],['trSp','Puant payı (%)'],['trSn','Gece payı (%)']].forEach(function(x){var l=document.querySelector('label[for='+x[0]+']');if(l){l.title=l.textContent;l.textContent=x[1]}});
+var sat=[].filter.call(document.querySelectorAll('label:not([for])'),function(l){return l.textContent.indexOf('Satılan modeller')===0})[0];if(sat)sat.textContent='Satılan modeller';
+
+/* menu gruplari */
+var nv=$('nav');[['Günlük işler',['panel','uretim','sip','fil','kasa','yazici']],['Kayıtlar',['defter','rap','gec','cop']],['Uygulama',['ayar']]].forEach(function(g){var l=document.createElement('div');l.className='vzgrp';l.textContent=g[0];nv.appendChild(l);g[1].forEach(function(t){var b=nv.querySelector('button[data-t='+t+']');if(b)nv.appendChild(b)})});
+
+var q;function plan(){clearTimeout(q);q=setTimeout(draw,60)}
+['input','change','click'].forEach(function(e){document.addEventListener(e,plan,true)});
+new MutationObserver(function(l){if(l.some(function(x){var t=x.target;return !(t.closest&&t.closest('#vzShelf,#vzU,#vzG,#vzUC,#vzTar'))}))plan()}).observe(document.querySelector('#t-uretim').parentNode,{childList:true,subtree:true});
+draw();
 })();
 </script>
 </body>
